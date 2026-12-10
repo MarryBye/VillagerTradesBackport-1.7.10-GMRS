@@ -4,10 +4,12 @@ import net.minecraft.item.Item;
 import net.minecraftforge.client.MinecraftForgeClient;
 import net.minecraftforge.common.MinecraftForge;
 
+import com.marrybye.configui.api.ConfigUiRegistry;
 import com.marrybye.villagertradesbackport.block.ModBlocks;
 import com.marrybye.villagertradesbackport.block.TileEntityGrindstone;
 import com.marrybye.villagertradesbackport.block.TileEntityLectern;
 import com.marrybye.villagertradesbackport.client.ClientGuiEventHandler;
+import com.marrybye.villagertradesbackport.client.VillagerConfigProvider;
 import com.marrybye.villagertradesbackport.client.renderer.ItemRenderGrindstone;
 import com.marrybye.villagertradesbackport.client.renderer.ItemRenderLectern;
 import com.marrybye.villagertradesbackport.client.renderer.TileEntityGrindstoneRenderer;
@@ -15,8 +17,15 @@ import com.marrybye.villagertradesbackport.client.renderer.TileEntityLecternRend
 
 import cpw.mods.fml.client.registry.ClientRegistry;
 import cpw.mods.fml.common.event.FMLInitializationEvent;
+import cpw.mods.fml.common.event.FMLPreInitializationEvent;
 
 public class ClientProxy extends CommonProxy {
+
+    @Override
+    public void preInit(FMLPreInitializationEvent event) {
+        super.preInit(event);
+        ConfigUiRegistry.register(new VillagerConfigProvider());
+    }
 
     @Override
     public void init(FMLInitializationEvent event) {

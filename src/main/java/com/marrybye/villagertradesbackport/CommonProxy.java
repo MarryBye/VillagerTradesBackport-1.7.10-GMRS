@@ -14,8 +14,7 @@ public class CommonProxy {
         com.marrybye.villagertradesbackport.network.ModNetwork.init();
         com.marrybye.villagertradesbackport.block.ModBlocks.init();
 
-        VillagerTradesBackport.LOG.info(Config.greeting);
-        VillagerTradesBackport.LOG.info("I am Villager Trades Backport at version " + Tags.VERSION);
+        VillagerTradesBackport.LOG.info("Villager Trades Backport " + Tags.VERSION);
     }
 
     // load "Do your mod setup. Build whatever data structures you care about. Register recipes." (Remove if not needed)

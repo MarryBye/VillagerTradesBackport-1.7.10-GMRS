@@ -14,6 +14,7 @@ import cpw.mods.fml.common.event.FMLServerStartingEvent;
     modid = VillagerTradesBackport.MODID,
     version = Tags.VERSION,
     name = "Villager Trades Backport",
+    guiFactory = "com.marrybye.villagertradesbackport.client.VillagerGuiFactory",
     acceptedMinecraftVersions = "[1.7.10]",
     dependencies = "required-after:gtnhlib;required-after:etfuturum;after:VillageNames")
 public class VillagerTradesBackport {

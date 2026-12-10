@@ -14,7 +14,7 @@
 		"screenshots": [],
 		"parent": "",
 		"requiredMods": ["gtnhlib", "hodgepodge", "angelica", "lwjgl3ify"],
-		"dependencies": ["etfuturum", "VillageNames", "NotEnoughItems"],
+		"dependencies": ["etfuturum", "VillageNames", "NotEnoughItems", "configui"],
 		"dependants": [],
 		"useDependencyInformation": true
 	}]

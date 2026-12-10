@@ -14,6 +14,7 @@ import net.minecraft.util.MathHelper;
 import net.minecraft.village.MerchantRecipe;
 import net.minecraft.village.MerchantRecipeList;
 
+import com.marrybye.villagertradesbackport.Config;
 import com.marrybye.villagertradesbackport.compat.VillageNamesCompat;
 import com.marrybye.villagertradesbackport.mixins.AccessorEntityVillager;
 import com.marrybye.villagertradesbackport.mixins.AccessorMerchantRecipe;
@@ -76,6 +77,9 @@ public class VillagerTradeManager {
      * false.
      */
     public static boolean isCustomizableVillager(EntityVillager villager) {
+        if (!Config.enableTrading) {
+            return false;
+        }
         int prof = villager.getProfession();
         if (prof >= 0 && prof <= 4) {
             return true;
@@ -196,13 +200,16 @@ public class VillagerTradeManager {
 
         int tradeXp = (recipe instanceof ITradeOffer) ? ((ITradeOffer) recipe).getVillagerXp() : 1;
         int newXp = currentXp + tradeXp;
-        setVillagerXp(villager, newXp);
+        boolean leveledUp = false;
 
-        int newLevel = getLevelFromXp(newXp);
-        boolean leveledUp = (newLevel > oldLevel);
+        if (Config.enableLeveling) {
+            setVillagerXp(villager, newXp);
+            int newLevel = getLevelFromXp(newXp);
+            leveledUp = (newLevel > oldLevel);
+        }
 
         // Spawn player XP orbs (3-6 XP + 5 bonus on level up)
-        if (!villager.worldObj.isRemote && player != null) {
+        if (Config.enablePlayerXp && !villager.worldObj.isRemote && player != null) {
             int playerExp = 3 + villager.getRNG()
                 .nextInt(4);
             if (leveledUp) {
@@ -217,7 +224,7 @@ public class VillagerTradeManager {
         }
 
         if (leveledUp) {
-            performLevelUp(villager, oldLevel, newLevel);
+            performLevelUp(villager, oldLevel, getLevelFromXp(newXp));
         }
 
         return leveledUp;
@@ -413,72 +420,75 @@ public class VillagerTradeManager {
         int xp = getVillagerXp(villager);
         VillagerProfession prof = getProfession(villager);
 
-        // 1. Check existing claimed workstation
-        if (tag.getBoolean("VTB_HasJobSite")) {
-            int jx = tag.getInteger("VTB_JobSiteX");
-            int jy = tag.getInteger("VTB_JobSiteY");
-            int jz = tag.getInteger("VTB_JobSiteZ");
+        if (Config.enableWorkstationClaiming) {
+            // 1. Check existing claimed workstation
+            if (tag.getBoolean("VTB_HasJobSite")) {
+                int jx = tag.getInteger("VTB_JobSiteX");
+                int jy = tag.getInteger("VTB_JobSiteY");
+                int jz = tag.getInteger("VTB_JobSiteZ");
 
-            double distSq = villager.getDistanceSq(jx + 0.5D, jy + 0.5D, jz + 0.5D);
-            if (distSq <= 256.0D) { // Within 16 blocks
-                Block currentBlock = villager.worldObj.getBlock(jx, jy, jz);
-                if (prof == null || !prof.isJobSiteBlock(currentBlock)) {
-                    // Workstation is gone / broken!
-                    tag.setBoolean("VTB_HasJobSite", false);
-                    tag.removeTag("VTB_JobSiteX");
-                    tag.removeTag("VTB_JobSiteY");
-                    tag.removeTag("VTB_JobSiteZ");
+                double distSq = villager.getDistanceSq(jx + 0.5D, jy + 0.5D, jz + 0.5D);
+                if (distSq <= 256.0D) { // Within 16 blocks
+                    Block currentBlock = villager.worldObj.getBlock(jx, jy, jz);
+                    if (prof == null || !prof.isJobSiteBlock(currentBlock)) {
+                        // Workstation is gone / broken!
+                        tag.setBoolean("VTB_HasJobSite", false);
+                        tag.removeTag("VTB_JobSiteX");
+                        tag.removeTag("VTB_JobSiteY");
+                        tag.removeTag("VTB_JobSiteZ");
 
-                    if (xp == 0) {
-                        // Unlocked: villager loses profession!
-                        setProfession(villager, null);
-                        ((AccessorEntityVillager) villager).setBuyingList(new MerchantRecipeList());
-                        villager.worldObj.setEntityState(villager, (byte) 13);
-                        villager.worldObj.playSoundAtEntity(villager, "mob.villager.no", 1.0F, 1.0F);
-                        return;
+                        if (xp == 0) {
+                            // Unlocked: villager loses profession!
+                            setProfession(villager, null);
+                            ((AccessorEntityVillager) villager).setBuyingList(new MerchantRecipeList());
+                            villager.worldObj.setEntityState(villager, (byte) 13);
+                            villager.worldObj.playSoundAtEntity(villager, "mob.villager.no", 1.0F, 1.0F);
+                            return;
+                        }
                     }
                 }
             }
-        }
 
-        // 2. If no claimed workstation, try to claim one nearby
-        if (!tag.getBoolean("VTB_HasJobSite")) {
-            if (xp == 0 && prof == null) {
-                // Unemployed: find any unclaimed workstation within 4 blocks
-                int[] coords = findUnclaimedWorkstation(villager, null);
-                if (coords != null) {
-                    Block block = villager.worldObj.getBlock(coords[0], coords[1], coords[2]);
-                    VillagerProfession newProf = VillagerProfession.getProfessionFromBlock(block);
-                    if (newProf != null && newProf != VillagerProfession.NITWIT) {
+            // 2. If no claimed workstation, try to claim one nearby
+            if (!tag.getBoolean("VTB_HasJobSite")) {
+                if (xp == 0 && prof == null) {
+                    // Unemployed: find any unclaimed workstation within 4 blocks
+                    int[] coords = findUnclaimedWorkstation(villager, null);
+                    if (coords != null) {
+                        Block block = villager.worldObj.getBlock(coords[0], coords[1], coords[2]);
+                        VillagerProfession newProf = VillagerProfession.getProfessionFromBlock(block);
+                        if (newProf != null && newProf != VillagerProfession.NITWIT) {
+                            tag.setBoolean("VTB_HasJobSite", true);
+                            tag.setInteger("VTB_JobSiteX", coords[0]);
+                            tag.setInteger("VTB_JobSiteY", coords[1]);
+                            tag.setInteger("VTB_JobSiteZ", coords[2]);
+
+                            setProfession(villager, newProf);
+                            initVillagerTrades(villager);
+                            villager.worldObj.setEntityState(villager, (byte) 14);
+                            villager.worldObj.playSoundAtEntity(villager, "mob.villager.yes", 1.0F, 1.0F);
+                            return;
+                        }
+                    }
+                } else if (prof != null && prof != VillagerProfession.NITWIT) {
+                    // Locked profession: look for a matching workstation
+                    int[] coords = findUnclaimedWorkstation(villager, prof);
+                    if (coords != null) {
                         tag.setBoolean("VTB_HasJobSite", true);
                         tag.setInteger("VTB_JobSiteX", coords[0]);
                         tag.setInteger("VTB_JobSiteY", coords[1]);
                         tag.setInteger("VTB_JobSiteZ", coords[2]);
-
-                        setProfession(villager, newProf);
-                        initVillagerTrades(villager);
                         villager.worldObj.setEntityState(villager, (byte) 14);
                         villager.worldObj.playSoundAtEntity(villager, "mob.villager.yes", 1.0F, 1.0F);
-                        return;
                     }
-                }
-            } else if (prof != null && prof != VillagerProfession.NITWIT) {
-                // Locked profession: look for a matching workstation
-                int[] coords = findUnclaimedWorkstation(villager, prof);
-                if (coords != null) {
-                    tag.setBoolean("VTB_HasJobSite", true);
-                    tag.setInteger("VTB_JobSiteX", coords[0]);
-                    tag.setInteger("VTB_JobSiteY", coords[1]);
-                    tag.setInteger("VTB_JobSiteZ", coords[2]);
-                    villager.worldObj.setEntityState(villager, (byte) 14);
-                    villager.worldObj.playSoundAtEntity(villager, "mob.villager.yes", 1.0F, 1.0F);
                 }
             }
         }
 
-        // 3. Restocking logic: up to 2 times a day when near their claimed workstation
+        // 3. Restocking logic: up to the configured number of times a day when near the workstation
         int restocksToday = tag.getInteger("VTB_RestocksToday");
-        if (restocksToday < 2 && prof != null
+        if (Config.enableRestocking && restocksToday < Config.restocksPerDay
+            && prof != null
             && prof != VillagerProfession.NITWIT
             && tag.getBoolean("VTB_HasJobSite")) {
             // Work hours: morning to evening (2000 to 10000)
