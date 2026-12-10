@@ -37,3 +37,7 @@ addon.late.local.gradle.kts
 layout.json
 libs/
 futuremc_reference/
+
+# Local agent files (not part of the repository)
+/.agents/
+/AGENTS.md
