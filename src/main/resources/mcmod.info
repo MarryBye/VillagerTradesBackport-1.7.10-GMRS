@@ -6,7 +6,7 @@
 		"description": "Backport of modern Minecraft villager trading mechanics (Village & Pillage 1.14+ and Villager Trade Rebalance) to 1.7.10.",
 		"version": "${modVersion}",
 		"mcversion": "${minecraftVersion}",
-		"url": "https://github.com/marrybye/villager-trades-backport",
+		"url": "https://github.com/MarryBye/VillagerTradesBackport-1.7.10-GMRS",
 		"updateUrl": "",
 		"authorList": ["MarryBye + Gemini AI"],
 		"credits": "MarryBye, Gemini AI, GTNH Team",
