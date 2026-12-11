@@ -3,6 +3,7 @@ package com.marrybye.villagertradesbackport.client;
 import com.marrybye.configui.api.ConfigCategory;
 import com.marrybye.configui.api.ConfigScreenBuilder;
 import com.marrybye.configui.api.ConfigScreenProvider;
+import com.marrybye.configui.ui.UiIcons;
 import com.marrybye.villagertradesbackport.Config;
 import com.marrybye.villagertradesbackport.VillagerTradesBackport;
 
@@ -20,7 +21,8 @@ public class VillagerConfigProvider implements ConfigScreenProvider {
 
     @Override
     public void build(ConfigScreenBuilder builder) {
-        ConfigCategory general = builder.category("general", "config.villagertradesbackport.category.general");
+        ConfigCategory general = builder
+            .category("general", "config.villagertradesbackport.category.general", UiIcons.EMERALD);
         builder.bool(
             general,
             "config.villagertradesbackport.enableTrading",
@@ -44,7 +46,7 @@ public class VillagerConfigProvider implements ConfigScreenProvider {
             true);
 
         ConfigCategory workstations = builder
-            .category("workstations", "config.villagertradesbackport.category.workstations");
+            .category("workstations", "config.villagertradesbackport.category.workstations", UiIcons.CRAFTING_TABLE);
         builder.bool(
             workstations,
             "config.villagertradesbackport.enableWorkstationClaiming",
