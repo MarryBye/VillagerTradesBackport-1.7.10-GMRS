@@ -70,6 +70,5 @@ public class VillagerConfigProvider implements ConfigScreenProvider {
             10);
 
         builder.onSave(Config::save);
-        builder.onReset(Config::save);
     }
 }
