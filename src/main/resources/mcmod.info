@@ -16,6 +16,6 @@
 		"requiredMods": ["gtnhlib", "hodgepodge", "angelica", "lwjgl3ify", "configui"],
 		"dependencies": ["etfuturum", "VillageNames", "NotEnoughItems"],
 		"dependants": [],
-		"useDependencyInformation": true
+		"useDependencyInformation": false
 	}]
 }
