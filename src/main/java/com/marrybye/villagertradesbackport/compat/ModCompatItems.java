@@ -32,6 +32,14 @@ public class ModCompatItems {
         return fallback != null ? fallback.copy() : null;
     }
 
+    public static ItemStack getNeorismItem(String name, int count, int meta) {
+        return getItemStack("neorism", name, count, meta, null);
+    }
+
+    public static ItemStack getAquaItem(String name, int count, int meta) {
+        return getItemStack("aquaacrobatics", name, count, meta, null);
+    }
+
     public static ItemStack getSweetBerries(int count) {
         return getItemStack("etfuturum", "sweet_berries", count, 0, new ItemStack(Items.apple, count));
     }

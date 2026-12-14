@@ -70,15 +70,6 @@ public class TradeOfferFactory {
         };
     }
 
-    public static ITradeGenerator customNamedMap(ItemStack buy1, ItemStack buy2, String mapName, int maxUses, int xp,
-        float mult) {
-        return random -> {
-            ItemStack map = new ItemStack(Items.map);
-            map.setStackDisplayName(mapName);
-            return buildRecipe(buy1.copy(), buy2 != null ? buy2.copy() : null, map, maxUses, xp, mult);
-        };
-    }
-
     public static ITradeGenerator enchantedGear(int minEmeralds, int maxEmeralds, Item gearItem, int minEnchantLvl,
         int maxEnchantLvl, int maxUses, int xp, float mult) {
         return enchantedGear(

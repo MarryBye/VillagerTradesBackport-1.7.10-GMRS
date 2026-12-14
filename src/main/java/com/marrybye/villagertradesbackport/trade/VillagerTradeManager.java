@@ -80,6 +80,11 @@ public class VillagerTradeManager {
         if (!Config.enableTrading) {
             return false;
         }
+        // Neorism faction villages use their own converted-villager trade list. Resetting those villagers would
+        // replace their faction trades with an empty modern profession, so leave the class untouched.
+        if (isNeorismConvertedVillager(villager)) {
+            return false;
+        }
         int prof = villager.getProfession();
         if (prof >= 0 && prof <= 4) {
             return true;
@@ -90,6 +95,16 @@ public class VillagerTradeManager {
         }
         if (prof == UNEMPLOYED_PROFESSION_ID) {
             return true;
+        }
+        return false;
+    }
+
+    private static boolean isNeorismConvertedVillager(EntityVillager villager) {
+        for (Class<?> type = villager.getClass(); type != null
+            && type != EntityVillager.class; type = type.getSuperclass()) {
+            if ("com.marrybye.neorism.common.entity.converted.EntityConvertedVillager".equals(type.getName())) {
+                return true;
+            }
         }
         return false;
     }

@@ -41,6 +41,15 @@ public class ProfessionTrades {
     }
 
     private static void initTrades() {
+        ItemStack neorismGarlic = ModCompatItems.getNeorismItem("garlic", 22, 0);
+        ItemStack neorismPureSalt = ModCompatItems.getNeorismItem("pure_salt", 25, 0);
+        ItemStack neorismHumanHeart = ModCompatItems.getNeorismItem("human_heart", 6, 0);
+        ItemStack neorismHolyNormal = ModCompatItems.getNeorismItem("holy_water_bottle", 1, 0);
+        ItemStack neorismHolyEnhanced = ModCompatItems.getNeorismItem("holy_water_bottle", 1, 1);
+        ItemStack neorismHolyUltimate = ModCompatItems.getNeorismItem("holy_water_bottle", 1, 2);
+        ItemStack neorismCrucifix = ModCompatItems.getNeorismItem("crucifix", 1, 0);
+        ItemStack neorismCandelabra = ModCompatItems.getNeorismItem("candelabra", 1, 0);
+
         // --- ARMORER ---
         // Novice
         add(
@@ -148,6 +157,9 @@ public class ProfessionTrades {
             VillagerProfession.BUTCHER,
             3,
             create(ModCompatItems.getRawMutton(7), new ItemStack(Items.emerald), 16, 20, 0.05F));
+        if (neorismHumanHeart != null) {
+            add(VillagerProfession.BUTCHER, 3, create(new ItemStack(Items.emerald), neorismHumanHeart, 16, 20, 0.05F));
+        }
         // Expert
         add(
             VillagerProfession.BUTCHER,
@@ -157,6 +169,10 @@ public class ProfessionTrades {
             VillagerProfession.BUTCHER,
             4,
             create(new ItemStack(Items.emerald), ModCompatItems.getCookedMutton(5), 16, 15, 0.05F));
+        ItemStack driedKelpBlock = ModCompatItems.getAquaItem("dried_kelp_block", 10, 0);
+        if (driedKelpBlock != null) {
+            add(VillagerProfession.BUTCHER, 4, create(driedKelpBlock, new ItemStack(Items.emerald), 12, 30, 0.05F));
+        }
         // Master
         add(
             VillagerProfession.BUTCHER,
@@ -181,28 +197,12 @@ public class ProfessionTrades {
         add(
             VillagerProfession.CARTOGRAPHER,
             2,
-            customNamedMap(
-                new ItemStack(Items.emerald, 8),
-                new ItemStack(Items.compass),
-                "Ocean Explorer Map",
-                12,
-                5,
-                0.2F));
+            create(new ItemStack(Items.emerald, 2), new ItemStack(Items.compass), 12, 5, 0.2F));
         // Journeyman
         add(
             VillagerProfession.CARTOGRAPHER,
             3,
             create(new ItemStack(Items.compass), new ItemStack(Items.emerald), 12, 10, 0.05F));
-        add(
-            VillagerProfession.CARTOGRAPHER,
-            3,
-            customNamedMap(
-                new ItemStack(Items.emerald, 13),
-                new ItemStack(Items.compass),
-                "Ocean Monument Map",
-                12,
-                10,
-                0.2F));
         // Expert
         add(
             VillagerProfession.CARTOGRAPHER,
@@ -217,16 +217,6 @@ public class ProfessionTrades {
             VillagerProfession.CARTOGRAPHER,
             5,
             create(new ItemStack(Items.emerald, 8), new ItemStack(Items.painting, 3), 12, 30, 0.05F));
-        add(
-            VillagerProfession.CARTOGRAPHER,
-            5,
-            customNamedMap(
-                new ItemStack(Items.emerald, 14),
-                new ItemStack(Items.compass),
-                "Woodland Mansion Map",
-                12,
-                30,
-                0.2F));
 
         // --- CLERIC ---
         // Novice
@@ -238,6 +228,12 @@ public class ProfessionTrades {
             VillagerProfession.CLERIC,
             1,
             create(new ItemStack(Items.emerald), new ItemStack(Items.redstone, 2), 12, 1, 0.05F));
+        if (neorismGarlic != null) {
+            add(VillagerProfession.CLERIC, 1, create(new ItemStack(Items.emerald), neorismGarlic, 16, 2, 0.05F));
+        }
+        if (neorismPureSalt != null) {
+            add(VillagerProfession.CLERIC, 1, create(new ItemStack(Items.emerald), neorismPureSalt, 12, 2, 0.05F));
+        }
         // Apprentice
         add(
             VillagerProfession.CLERIC,
@@ -247,6 +243,9 @@ public class ProfessionTrades {
             VillagerProfession.CLERIC,
             2,
             create(new ItemStack(Items.emerald), new ItemStack(Items.dye, 1, 4), 12, 5, 0.05F));
+        if (neorismHolyNormal != null) {
+            add(VillagerProfession.CLERIC, 2, create(neorismHolyNormal, new ItemStack(Items.emerald, 2), 5, 5, 0.05F));
+        }
         // Journeyman
         add(
             VillagerProfession.CLERIC,
@@ -256,6 +255,15 @@ public class ProfessionTrades {
             VillagerProfession.CLERIC,
             3,
             create(new ItemStack(Items.emerald, 4), new ItemStack(Blocks.glowstone), 12, 10, 0.05F));
+        if (neorismHolyEnhanced != null) {
+            add(
+                VillagerProfession.CLERIC,
+                3,
+                create(neorismHolyEnhanced, new ItemStack(Items.emerald, 3), 5, 5, 0.05F));
+        }
+        if (neorismCrucifix != null) {
+            add(VillagerProfession.CLERIC, 3, randomEmeraldSell(2, 4, neorismCrucifix, 8, 10, 0.05F));
+        }
         // Expert
         add(
             VillagerProfession.CLERIC,
@@ -269,6 +277,15 @@ public class ProfessionTrades {
             VillagerProfession.CLERIC,
             4,
             create(new ItemStack(Items.emerald, 5), new ItemStack(Items.ender_pearl), 12, 15, 0.05F));
+        if (neorismHolyUltimate != null) {
+            add(
+                VillagerProfession.CLERIC,
+                4,
+                create(neorismHolyUltimate, new ItemStack(Items.emerald, 4), 5, 15, 0.05F));
+        }
+        if (neorismCrucifix != null) {
+            add(VillagerProfession.CLERIC, 4, randomEmeraldSell(6, 16, neorismCrucifix, 7, 20, 0.05F));
+        }
         // Master
         add(
             VillagerProfession.CLERIC,
@@ -278,6 +295,12 @@ public class ProfessionTrades {
             VillagerProfession.CLERIC,
             5,
             create(new ItemStack(Items.emerald, 3), new ItemStack(Items.experience_bottle), 12, 30, 0.05F));
+        if (neorismCandelabra != null) {
+            add(
+                VillagerProfession.CLERIC,
+                5,
+                create(new ItemStack(Items.emerald, 2), neorismCandelabra, 12, 30, 0.05F));
+        }
 
         // --- FARMER ---
         // Novice
@@ -301,6 +324,9 @@ public class ProfessionTrades {
             VillagerProfession.FARMER,
             1,
             create(new ItemStack(Items.emerald), new ItemStack(Items.bread, 6), 16, 1, 0.05F));
+        if (neorismGarlic != null) {
+            add(VillagerProfession.FARMER, 1, create(new ItemStack(Items.emerald), neorismGarlic, 16, 2, 0.05F));
+        }
         // Apprentice
         add(
             VillagerProfession.FARMER,
@@ -473,6 +499,7 @@ public class ProfessionTrades {
             VillagerProfession.LEATHERWORKER,
             1,
             create(new ItemStack(Items.leather, 6), new ItemStack(Items.emerald), 16, 2, 0.05F));
+        add(VillagerProfession.LEATHERWORKER, 1, dyedLeatherGear(7, Items.leather_chestplate, 12, 1, 0.2F));
         add(VillagerProfession.LEATHERWORKER, 1, dyedLeatherGear(3, Items.leather_leggings, 12, 1, 0.2F));
         add(VillagerProfession.LEATHERWORKER, 1, dyedLeatherGear(4, Items.leather_boots, 12, 1, 0.2F));
         // Apprentice
@@ -480,6 +507,7 @@ public class ProfessionTrades {
             VillagerProfession.LEATHERWORKER,
             2,
             create(new ItemStack(Items.flint, 26), new ItemStack(Items.emerald), 12, 10, 0.05F));
+        add(VillagerProfession.LEATHERWORKER, 2, dyedLeatherGear(4, Items.leather_boots, 12, 5, 0.2F));
         add(VillagerProfession.LEATHERWORKER, 2, dyedLeatherGear(5, Items.leather_helmet, 12, 5, 0.2F));
         // Journeyman
         add(
@@ -603,10 +631,17 @@ public class ProfessionTrades {
             VillagerProfession.MASON,
             4,
             create(new ItemStack(Items.quartz, 12), new ItemStack(Items.emerald), 12, 30, 0.05F));
-        add(
-            VillagerProfession.MASON,
-            4,
-            create(new ItemStack(Items.emerald), new ItemStack(Blocks.stained_hardened_clay, 1, 0), 12, 15, 0.05F));
+        for (int color = 0; color < 16; color++) {
+            add(
+                VillagerProfession.MASON,
+                4,
+                create(
+                    new ItemStack(Items.emerald),
+                    new ItemStack(Blocks.stained_hardened_clay, 1, color),
+                    12,
+                    15,
+                    0.05F));
+        }
         // Master
         add(
             VillagerProfession.MASON,
