@@ -68,8 +68,8 @@ public class ContainerGrindstone extends Container {
                         ContainerGrindstone.this.x + 0.5D,
                         ContainerGrindstone.this.y + 0.5D,
                         ContainerGrindstone.this.z + 0.5D,
-                        "random.anvil_use",
-                        0.5F,
+                        "villagertradesbackport:block.grindstone.use",
+                        1.0F,
                         1.0F);
                 }
 

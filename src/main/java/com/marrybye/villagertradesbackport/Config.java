@@ -28,6 +28,9 @@ public class Config {
     /** How many times a villager may restock per in-game day. */
     public static int restocksPerDay = 2;
 
+    /** Write diagnostic messages to the log (off by default). */
+    public static boolean debugLogging = false;
+
     public static void synchronizeConfiguration(File configFile) {
         configuration = new Configuration(configFile);
         configuration.load();
@@ -67,6 +70,12 @@ public class Config {
             10,
             "How many times a villager may restock per in-game day.");
 
+        debugLogging = configuration.getBoolean(
+            "debugLogging",
+            CATEGORY_GENERAL,
+            debugLogging,
+            "Write diagnostic messages to the log (off by default).");
+
         if (configuration.hasChanged()) {
             configuration.save();
         }
@@ -89,6 +98,8 @@ public class Config {
             .set(enableRestocking);
         configuration.get(CATEGORY_GENERAL, "restocksPerDay", 2, "Restocks per in-game day.")
             .set(restocksPerDay);
+        configuration.get(CATEGORY_GENERAL, "debugLogging", false, "Write diagnostic messages to the log.")
+            .set(debugLogging);
 
         configuration.save();
     }

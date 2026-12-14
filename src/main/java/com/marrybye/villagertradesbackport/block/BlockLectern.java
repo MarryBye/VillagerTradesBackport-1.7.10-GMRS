@@ -112,7 +112,7 @@ public class BlockLectern extends BlockContainer {
                         player.setCurrentItemOrArmor(0, null);
                     }
                 }
-                world.playSoundEffect(x + 0.5D, y + 0.5D, z + 0.5D, "item.fireCharge.use", 0.5F, 1.0F);
+                world.playSoundEffect(x + 0.5D, y + 0.5D, z + 0.5D, "villagertradesbackport:item.book.put", 1.0F, 1.0F);
                 world.notifyBlocksOfNeighborChange(x, y, z, this);
             }
             return true;

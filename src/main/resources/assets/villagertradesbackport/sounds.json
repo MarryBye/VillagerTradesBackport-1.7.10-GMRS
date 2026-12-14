@@ -1,0 +1,26 @@
+{
+    "block.grindstone.use":  {
+                                 "category":  "block",
+                                 "sounds":  [
+                                                {
+                                                    "name":  "block/grindstone/grindstone1",
+                                                    "volume":  0.5
+                                                },
+                                                {
+                                                    "name":  "block/grindstone/grindstone2",
+                                                    "volume":  0.5
+                                                },
+                                                {
+                                                    "name":  "block/grindstone/grindstone3",
+                                                    "volume":  0.5
+                                                }
+                                            ]
+                             },
+    "item.book.put":  {
+                          "category":  "block",
+                          "sounds":  [
+                                         "item/book/close_put1",
+                                         "item/book/close_put2"
+                                     ]
+                      }
+}

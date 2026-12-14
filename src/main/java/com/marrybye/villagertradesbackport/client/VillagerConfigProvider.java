@@ -44,6 +44,13 @@ public class VillagerConfigProvider implements ConfigScreenProvider {
             () -> Config.enablePlayerXp,
             value -> Config.enablePlayerXp = value,
             true);
+        builder.bool(
+            general,
+            "config.villagertradesbackport.debugLogging",
+            "config.villagertradesbackport.debugLogging.tooltip",
+            () -> Config.debugLogging,
+            value -> Config.debugLogging = value,
+            false);
 
         ConfigCategory workstations = builder
             .category("workstations", "config.villagertradesbackport.category.workstations", UiIcons.CRAFTING_TABLE);

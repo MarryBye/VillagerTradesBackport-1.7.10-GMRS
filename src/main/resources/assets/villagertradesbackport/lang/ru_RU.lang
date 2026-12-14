@@ -42,3 +42,6 @@ config.villagertradesbackport.enableRestocking=Пополнение сделок
 config.villagertradesbackport.enableRestocking.tooltip=Пополнять сделки в рабочие часы.
 config.villagertradesbackport.restocksPerDay=Пополнений в день
 config.villagertradesbackport.restocksPerDay.tooltip=Сколько раз житель может пополнить сделки за игровой день.
+
+config.villagertradesbackport.debugLogging=Отладочные логи
+config.villagertradesbackport.debugLogging.tooltip=Выводить отладочные сообщения в лог (по умолчанию выкл.).
