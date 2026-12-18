@@ -1,13 +1,13 @@
 package com.marrybye.villagertradesbackport.client;
 
-import com.marrybye.configui.api.ConfigCategory;
-import com.marrybye.configui.api.ConfigScreenBuilder;
-import com.marrybye.configui.api.ConfigScreenProvider;
-import com.marrybye.configui.ui.UiIcons;
+import com.marrybye.mbui.api.MbConfigCategory;
+import com.marrybye.mbui.api.MbConfigScreenBuilder;
+import com.marrybye.mbui.api.MbConfigScreenProvider;
+import com.marrybye.mbui.ui.UiIcons;
 import com.marrybye.villagertradesbackport.Config;
 import com.marrybye.villagertradesbackport.VillagerTradesBackport;
 
-public class VillagerConfigProvider implements ConfigScreenProvider {
+public class VillagerConfigProvider implements MbConfigScreenProvider {
 
     @Override
     public String getModId() {
@@ -20,8 +20,8 @@ public class VillagerConfigProvider implements ConfigScreenProvider {
     }
 
     @Override
-    public void build(ConfigScreenBuilder builder) {
-        ConfigCategory general = builder
+    public void build(MbConfigScreenBuilder builder) {
+        MbConfigCategory general = builder
             .category("general", "config.villagertradesbackport.category.general", UiIcons.EMERALD);
         builder.bool(
             general,
@@ -52,7 +52,7 @@ public class VillagerConfigProvider implements ConfigScreenProvider {
             value -> Config.debugLogging = value,
             false);
 
-        ConfigCategory workstations = builder
+        MbConfigCategory workstations = builder
             .category("workstations", "config.villagertradesbackport.category.workstations", UiIcons.CRAFTING_TABLE);
         builder.bool(
             workstations,

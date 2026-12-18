@@ -4,7 +4,7 @@ import net.minecraft.item.Item;
 import net.minecraftforge.client.MinecraftForgeClient;
 import net.minecraftforge.common.MinecraftForge;
 
-import com.marrybye.configui.api.ConfigUiRegistry;
+import com.marrybye.mbui.api.MbUiRegistry;
 import com.marrybye.villagertradesbackport.block.ModBlocks;
 import com.marrybye.villagertradesbackport.block.TileEntityGrindstone;
 import com.marrybye.villagertradesbackport.block.TileEntityLectern;
@@ -24,7 +24,7 @@ public class ClientProxy extends CommonProxy {
     @Override
     public void preInit(FMLPreInitializationEvent event) {
         super.preInit(event);
-        ConfigUiRegistry.register(new VillagerConfigProvider());
+        MbUiRegistry.register(new VillagerConfigProvider());
     }
 
     @Override
