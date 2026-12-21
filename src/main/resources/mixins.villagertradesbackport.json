@@ -10,10 +10,13 @@
     "AccessorMerchantRecipe",
     "MixinEntityPlayerMP",
     "MixinEntityVillager",
+    "MixinEntityZombie",
+    "MixinItemMap",
     "MixinMerchantRecipe"
   ],
   "client": [
     "AccessorGuiMerchant",
-    "MixinGuiMerchant"
+    "MixinNetHandlerPlayClient",
+    "MixinPotion"
   ]
 }

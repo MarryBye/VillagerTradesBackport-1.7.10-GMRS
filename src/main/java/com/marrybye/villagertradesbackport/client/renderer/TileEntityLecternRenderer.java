@@ -12,9 +12,9 @@ import net.minecraft.util.ResourceLocation;
 
 import org.lwjgl.opengl.GL11;
 
-import com.marrybye.villagertradesbackport.block.BlockLectern;
-import com.marrybye.villagertradesbackport.block.ModBlocks;
-import com.marrybye.villagertradesbackport.block.TileEntityLectern;
+import com.marrybye.villagertradesbackport.common.block.BlockLectern;
+import com.marrybye.villagertradesbackport.common.block.ModBlocks;
+import com.marrybye.villagertradesbackport.common.block.TileEntityLectern;
 
 public class TileEntityLecternRenderer extends TileEntitySpecialRenderer {
 

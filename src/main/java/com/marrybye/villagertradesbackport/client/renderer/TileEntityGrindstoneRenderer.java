@@ -9,18 +9,18 @@ import net.minecraft.util.IIcon;
 
 import org.lwjgl.opengl.GL11;
 
-import com.marrybye.villagertradesbackport.block.BlockGrindstone;
-import com.marrybye.villagertradesbackport.block.ModBlocks;
+import com.marrybye.villagertradesbackport.common.block.BlockGrindstone;
+import com.marrybye.villagertradesbackport.common.block.ModBlocks;
 
 public class TileEntityGrindstoneRenderer extends TileEntitySpecialRenderer {
 
     @Override
     public void renderTileEntityAt(TileEntity tile, double x, double y, double z, float partialTicks) {
         int meta = tile.hasWorldObj() ? tile.getBlockMetadata() : 0;
-        renderGrindstone(tile, x, y, z, meta);
+        renderGrindstone(x, y, z, meta);
     }
 
-    public void renderGrindstone(TileEntity tile, double x, double y, double z, int meta) {
+    public void renderGrindstone(double x, double y, double z, int meta) {
         GL11.glPushMatrix();
         GL11.glEnable(GL11.GL_LIGHTING);
         GL11.glTranslatef((float) x + 0.5F, (float) y + 0.5F, (float) z + 0.5F);

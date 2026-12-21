@@ -8,32 +8,29 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-import com.marrybye.villagertradesbackport.trade.VillagerProfession;
-import com.marrybye.villagertradesbackport.trade.VillagerTradeManager;
+import com.marrybye.villagertradesbackport.common.data.VillagerDataIEEP;
+import com.marrybye.villagertradesbackport.common.trade.VillagerProfession;
+import com.marrybye.villagertradesbackport.common.trade.VillagerTradeManager;
 
 import astrotibs.villagenames.ieep.ExtendedVillager;
 
+/**
+ * Reads profession, career and level from our own IEEP on the server so Village Names never falls back to the old
+ * profession 6 hack or stale entity data. Client values continue to be driven by the VN skin sync packet.
+ */
 @Mixin(value = ExtendedVillager.class, remap = false)
 public abstract class MixinExtendedVillager {
 
     @Shadow
     private EntityVillager villager;
 
-    @Shadow
-    private int career;
-
     @Inject(method = "getProfession", at = @At("HEAD"), cancellable = true)
     public void onGetProfession(CallbackInfoReturnable<Integer> cir) {
-        // Never override on client side: client values are synced accurately via MessageModernVillagerSkin
         if (this.villager == null || this.villager.worldObj == null || this.villager.worldObj.isRemote) {
             return;
         }
-
         if (VillagerTradeManager.isCustomizableVillager(this.villager)) {
-            VillagerProfession prof = VillagerTradeManager.getProfession(this.villager);
-            if (prof == null || this.career <= 0) {
-                cir.setReturnValue(VillagerTradeManager.UNEMPLOYED_PROFESSION_ID);
-            }
+            cir.setReturnValue(this.villager.getProfession());
         }
     }
 
@@ -42,11 +39,12 @@ public abstract class MixinExtendedVillager {
         if (this.villager == null || this.villager.worldObj == null || this.villager.worldObj.isRemote) {
             return;
         }
-
         if (VillagerTradeManager.isCustomizableVillager(this.villager)) {
-            if (this.career <= 0) {
-                cir.setReturnValue(0);
-            }
+            VillagerProfession profession = VillagerTradeManager.getData(this.villager)
+                .getProfession();
+            cir.setReturnValue(
+                profession.isRealProfession() || profession == VillagerProfession.NITWIT ? profession.getCareerId()
+                    : 0);
         }
     }
 
@@ -55,12 +53,11 @@ public abstract class MixinExtendedVillager {
         if (this.villager == null || this.villager.worldObj == null || this.villager.worldObj.isRemote) {
             return;
         }
-
         if (VillagerTradeManager.isCustomizableVillager(this.villager)) {
-            VillagerProfession prof = VillagerTradeManager.getProfession(this.villager);
-            if (prof == null || this.career <= 0) {
-                cir.setReturnValue(0);
-            }
+            VillagerDataIEEP data = VillagerTradeManager.getData(this.villager);
+            cir.setReturnValue(
+                data.getProfession()
+                    .isRealProfession() ? data.getLevel() : 0);
         }
     }
 
@@ -69,15 +66,11 @@ public abstract class MixinExtendedVillager {
         if (villager == null || villager.worldObj == null || villager.worldObj.isRemote) {
             return;
         }
-
         if (VillagerTradeManager.isCustomizableVillager(villager)) {
-            VillagerProfession prof = VillagerTradeManager.getProfession(villager);
-            if (prof == null) {
-                cir.setReturnValue(0);
-            } else {
-                cir.setReturnValue(
-                    Math.max(1, VillagerTradeManager.getLevelFromXp(VillagerTradeManager.getVillagerXp(villager))));
-            }
+            VillagerDataIEEP data = VillagerTradeManager.getData(villager);
+            cir.setReturnValue(
+                data.getProfession()
+                    .isRealProfession() ? data.getLevel() : 0);
         }
     }
 }

@@ -8,7 +8,8 @@ import net.minecraft.world.World;
 
 import org.lwjgl.opengl.GL11;
 
-import com.marrybye.villagertradesbackport.inventory.ContainerGrindstone;
+import com.marrybye.mbui.ui.UiText;
+import com.marrybye.villagertradesbackport.common.inventory.ContainerGrindstone;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -19,6 +20,10 @@ public class GuiGrindstone extends GuiContainer {
     private static final ResourceLocation GRINDSTONE_GUI_TEXTURE = new ResourceLocation(
         "villagertradesbackport",
         "textures/gui/container/grindstone.png");
+    private static final int VANILLA_TEXT_COLOR = 0xFF404040;
+
+    private final UiText titleLabel = new UiText("").setColor(VANILLA_TEXT_COLOR);
+    private final UiText inventoryLabel = new UiText("").setColor(VANILLA_TEXT_COLOR);
 
     public GuiGrindstone(InventoryPlayer playerInv, World world, int x, int y, int z) {
         super(new ContainerGrindstone(playerInv, world, x, y, z));
@@ -28,9 +33,14 @@ public class GuiGrindstone extends GuiContainer {
 
     @Override
     protected void drawGuiContainerForegroundLayer(int mouseX, int mouseY) {
-        String title = I18n.format("container.grindstone");
-        this.fontRendererObj.drawString(title, 8, 6, 0x404040);
-        this.fontRendererObj.drawString(I18n.format("container.inventory"), 8, this.ySize - 96 + 2, 0x404040);
+        this.titleLabel.setText(I18n.format("container.grindstone"));
+        this.titleLabel.x = 8;
+        this.titleLabel.y = 6;
+        this.titleLabel.render(mouseX, mouseY);
+        this.inventoryLabel.setText(I18n.format("container.inventory"));
+        this.inventoryLabel.x = 8;
+        this.inventoryLabel.y = this.ySize - 96 + 2;
+        this.inventoryLabel.render(mouseX, mouseY);
     }
 
     @Override

@@ -7,11 +7,12 @@ import net.minecraft.entity.passive.EntityVillager;
 import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraftforge.client.event.GuiOpenEvent;
 
-import com.marrybye.villagertradesbackport.container.ContainerVillager;
-import com.marrybye.villagertradesbackport.gui.GuiVillager;
+import com.marrybye.villagertradesbackport.Config;
+import com.marrybye.villagertradesbackport.client.gui.GuiVillager;
+import com.marrybye.villagertradesbackport.common.container.ContainerVillager;
+import com.marrybye.villagertradesbackport.common.trade.VillagerProfession;
+import com.marrybye.villagertradesbackport.common.trade.VillagerTradeManager;
 import com.marrybye.villagertradesbackport.mixins.AccessorGuiMerchant;
-import com.marrybye.villagertradesbackport.trade.VillagerProfession;
-import com.marrybye.villagertradesbackport.trade.VillagerTradeManager;
 
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 
@@ -19,7 +20,10 @@ public class ClientGuiEventHandler {
 
     @SubscribeEvent
     public void onGuiOpen(GuiOpenEvent event) {
-        if (event.gui instanceof GuiMerchant && !(event.gui instanceof GuiVillager)) {
+        if (!Config.enableTrading) {
+            return;
+        }
+        if (event.gui instanceof GuiMerchant) {
             GuiMerchant oldGui = (GuiMerchant) event.gui;
             AccessorGuiMerchant accessor = (AccessorGuiMerchant) oldGui;
             IMerchant merchant = accessor.getMerchant();

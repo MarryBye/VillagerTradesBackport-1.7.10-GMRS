@@ -8,7 +8,6 @@ import cpw.mods.fml.common.SidedProxy;
 import cpw.mods.fml.common.event.FMLInitializationEvent;
 import cpw.mods.fml.common.event.FMLPostInitializationEvent;
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
-import cpw.mods.fml.common.event.FMLServerStartingEvent;
 
 @Mod(
     modid = VillagerTradesBackport.MODID,
@@ -16,7 +15,7 @@ import cpw.mods.fml.common.event.FMLServerStartingEvent;
     name = "Villager Trades Backport",
     guiFactory = "com.marrybye.villagertradesbackport.client.VillagerGuiFactory",
     acceptedMinecraftVersions = "[1.7.10]",
-    dependencies = "required-after:gtnhlib@[0.12.17,);required-after:mbui;required-after:unimixins;"
+    dependencies = "required-after:mbui@[2.1.0,);required-after:unimixins@[0.3.2,);"
         + "after:etfuturum;after:VillageNames")
 public class VillagerTradesBackport {
 
@@ -31,6 +30,13 @@ public class VillagerTradesBackport {
         serverSide = "com.marrybye.villagertradesbackport.CommonProxy")
     public static CommonProxy proxy;
 
+    /** Writes a diagnostic message only when debug logging is enabled in the config. */
+    public static void debug(String message, Object... args) {
+        if (Config.debugLogging) {
+            LOG.info("[debug] " + message, args);
+        }
+    }
+
     @Mod.EventHandler
     public void preInit(FMLPreInitializationEvent event) {
         proxy.preInit(event);
@@ -44,10 +50,5 @@ public class VillagerTradesBackport {
     @Mod.EventHandler
     public void postInit(FMLPostInitializationEvent event) {
         proxy.postInit(event);
-    }
-
-    @Mod.EventHandler
-    public void serverStarting(FMLServerStartingEvent event) {
-        proxy.serverStarting(event);
     }
 }

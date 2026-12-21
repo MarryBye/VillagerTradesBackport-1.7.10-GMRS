@@ -41,7 +41,7 @@ public class ItemRenderGrindstone implements IItemRenderer {
             GL11.glScalef(0.6F, 0.6F, 0.6F);
         }
 
-        renderer.renderGrindstone(null, -0.5D, -0.5D, -0.5D, 0);
+        renderer.renderGrindstone(-0.5D, -0.5D, -0.5D, 0);
 
         GL11.glPopMatrix();
     }

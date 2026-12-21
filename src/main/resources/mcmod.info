@@ -13,8 +13,8 @@
 		"logoFile": "logo.png",
 		"screenshots": [],
 		"parent": "",
-		"requiredMods": ["gtnhlib", "hodgepodge", "angelica", "lwjgl3ify", "mbui"],
-		"dependencies": ["etfuturum", "VillageNames", "NotEnoughItems"],
+		"requiredMods": ["mbui", "unimixins"],
+		"dependencies": ["etfuturum", "VillageNames"],
 		"dependants": [],
 		"useDependencyInformation": false
 	}]

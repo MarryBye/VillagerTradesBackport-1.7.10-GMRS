@@ -7,7 +7,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import com.marrybye.villagertradesbackport.trade.VillagerTradeManager;
+import com.marrybye.villagertradesbackport.common.trade.VillagerTradeManager;
 
 import astrotibs.villagenames.utility.FunctionsVN;
 

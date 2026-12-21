@@ -2,29 +2,28 @@
 
 Backport of Minecraft 1.14+ villager trading and the Villager Trade Rebalance to 1.7.10 on the GT New Horizons stack.
 
-Villager Trades Backport adds villager levels and experience, the modern two-panel trade screen, 1.14+ trade tables for
-every profession, workstation-based jobs, restocking, demand-based pricing, and reputation discounts. See
-`docs/FEATURES.md` for the full feature list.
+Villager Trades Backport adds persistent villager levels and experience, the modern two-panel trade screen, 1.14+ trade
+tables for every profession, all eleven modern workstation blocks with a cached POI index and villager AI,
+workstation-based restocking and demand pricing, gossip reputation and zombie villager curing, Bad Omen and Hero of the
+Village effects, raids with a progress bar overlay, layered biome/profession/level villager skins, and an optional
+Trade Rebalance librarian mode. See `docs/FEATURES.md` for the full feature list and 1.7.10 adaptations.
 
 ## Requirements
 
-Villager Trades Backport runs on Minecraft 1.7.10 with Forge 10.13.4.1614 and the GT New Horizons runtime stack. Every
-entry below is mandatory: the mod does not work without it.
+Villager Trades Backport runs on Minecraft 1.7.10 with Forge 10.13.4.1614. The dependencies below are mandatory: the
+mod does not work without them.
 
 | Dependency | Minimum version | Manual download |
 | --- | --- | --- |
 | Minecraft Forge | 10.13.4.1614 | [Forge 1.7.10 downloads](https://files.minecraftforge.net/net/minecraftforge/forge/index_1.7.10.html) |
-| lwjgl3ify | 3.1.1 | [Modrinth](https://modrinth.com/mod/lwjgl3ify) |
-| UniMixins | 0.3.2-all | [Modrinth](https://modrinth.com/mod/unimixins) |
-| GTNHLib | 0.12.17 | [Modrinth](https://modrinth.com/mod/gtnhlib) |
-| Hodgepodge | 2.8.23 | [Modrinth](https://modrinth.com/mod/hodgepodge) |
-| Angelica | 2.2.52 | [Modrinth](https://modrinth.com/mod/angelica) |
+| UniMixins | 0.3.2 | [GitHub releases](https://github.com/LegacyModdingMC/UniMixins/releases) |
 | MBUI | 2.1.0 | [GitHub releases](https://github.com/MarryBye/MBUI-1.7.10-GMRS/releases) |
 
-lwjgl3ify provides the Java 25 runtime and UniMixins provides Mixin; neither can be skipped. MBUI is our own
-library, so download the release jar rather than adding it as a Gradle dependency.
+UniMixins provides Mixin support. MBUI provides the in-game configuration screen and the shared UI components used by
+the workstation and overlay screens; download the release jar from its releases page. The villager trade screen
+deliberately follows the 26.4 `MerchantScreen` with vanilla widgets and copied 26.4 sprites.
 
-Optional: VillageNames, Et Futurum Requiem, Not Enough Items, Tinkers' Construct.
+Optional: VillageNames, Et Futurum Requiem, Tinkers' Construct, Neorism.
 
 ## Installation
 
@@ -53,7 +52,8 @@ Optional: VillageNames, Et Futurum Requiem, Not Enough Items, Tinkers' Construct
 
 ## Credits
 
-Villager Trades Backport by MarryBye. Trade data follows Minecraft 1.14+ and the Villager Trade Rebalance.
+Villager Trades Backport by MarryBye. Trade data, villager appearance layers and trade rebalance tables follow
+Minecraft 1.14+ and the Villager Trade Rebalance.
 
 ## Licence
 
