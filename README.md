@@ -5,8 +5,8 @@ Backport of Minecraft 1.14+ villager trading and the Villager Trade Rebalance to
 Villager Trades Backport adds persistent villager levels and experience, the modern two-panel trade screen, 1.14+ trade
 tables for every profession, all eleven modern workstation blocks with a cached POI index and villager AI,
 workstation-based restocking and demand pricing, gossip reputation and zombie villager curing, Bad Omen and Hero of the
-Village effects, full 1.14 raids with pillagers, vindicators, evokers, vexes, witches and ravagers, patrols, woodland
-mansions and pillager outposts, crossbows, the Totem of Undying, banners with a working loom, a bell that shows raiders through walls, layered biome/profession/level villager skins, and an optional
+Village effects, full 1.14 raids with pillagers, vindicators, evokers, vexes, witches and ravagers dressed for the climate, patrols,
+woodland mansions and pillager outposts, crossbows, the Totem of Undying, banners with a working loom, a bell that shows raiders through walls, layered biome/profession/level villager skins, and an optional
 Trade Rebalance librarian mode. See `docs/FEATURES.md` for the full feature list and 1.7.10 adaptations.
 
 ## Requirements

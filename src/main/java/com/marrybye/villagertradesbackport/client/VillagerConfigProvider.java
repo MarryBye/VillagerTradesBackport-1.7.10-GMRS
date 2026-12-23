@@ -249,6 +249,13 @@ public class VillagerConfigProvider implements MbConfigScreenProvider {
             () -> Config.enableRaids,
             value -> Config.enableRaids = value,
             true);
+        builder.bool(
+            raids,
+            "config.villagertradesbackport.raidWavesByOmenLevel",
+            "config.villagertradesbackport.raidWavesByOmenLevel.tooltip",
+            () -> Config.raidWavesByOmenLevel,
+            value -> Config.raidWavesByOmenLevel = value,
+            true);
         builder.integer(
             raids,
             "config.villagertradesbackport.raidWavesEasy",
@@ -291,6 +298,13 @@ public class VillagerConfigProvider implements MbConfigScreenProvider {
             "config.villagertradesbackport.enablePatrols.tooltip",
             () -> Config.enablePatrols,
             value -> Config.enablePatrols = value,
+            true);
+        builder.bool(
+            raids,
+            "config.villagertradesbackport.enableRaiderStyles",
+            "config.villagertradesbackport.enableRaiderStyles.tooltip",
+            () -> Config.enableRaiderStyles,
+            value -> Config.enableRaiderStyles = value,
             true);
         builder.integer(
             raids,

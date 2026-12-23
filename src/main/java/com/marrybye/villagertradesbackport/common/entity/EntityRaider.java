@@ -10,6 +10,9 @@ import net.minecraft.entity.monster.EntityIronGolem;
 import net.minecraft.entity.monster.EntityMob;
 import net.minecraft.entity.passive.EntityVillager;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.potion.Potion;
+import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.DamageSource;
 import net.minecraft.world.World;
 
@@ -19,6 +22,7 @@ import com.marrybye.villagertradesbackport.common.ai.EntityAIRaidCelebrate;
 import com.marrybye.villagertradesbackport.common.ai.EntityAIRaidMove;
 import com.marrybye.villagertradesbackport.common.ai.EntityAIRaidSearchVillage;
 import com.marrybye.villagertradesbackport.common.ai.EntityAIRaiderHurtByTarget;
+import com.marrybye.villagertradesbackport.common.data.VillagerBiomeType;
 import com.marrybye.villagertradesbackport.common.raid.Raid;
 import com.marrybye.villagertradesbackport.common.raid.RaidManager;
 import com.marrybye.villagertradesbackport.common.world.IllagerStructures;
@@ -38,13 +42,19 @@ public abstract class EntityRaider extends EntityMob {
     private static final int FLAG_CELEBRATING = 1;
     private static final int FLAG_AGGRESSIVE = 2;
     protected static final int FLAG_ACTION = 4;
+    private static final int FLAG_SECOND_LOOK = 8;
+    private static final String SECOND_LOOK = "SecondLook";
     private static final float LEADER_CHANCE = 0.06F;
     public static final String SOUND_PREFIX = "villagertradesbackport:entity.";
 
     private SpawnReason spawnReason = SpawnReason.DEFAULT;
 
-    protected EntityRaider(World world) {
+    private final VillagerBiomeType style;
+
+    protected EntityRaider(World world, VillagerBiomeType style) {
         super(world);
+        this.style = style;
+        this.setState(FLAG_SECOND_LOOK, this.rand.nextBoolean());
         this.tasks.addTask(0, new EntityAISwimming(this));
         addRaidTasks(this, Integer.MAX_VALUE);
     }
@@ -99,6 +109,16 @@ public abstract class EntityRaider extends EntityMob {
     protected void setState(int state, boolean value) {
         byte flags = this.dataWatcher.getWatchableObjectByte(WATCHER_FLAGS);
         this.dataWatcher.updateObject(WATCHER_FLAGS, Byte.valueOf((byte) (value ? flags | state : flags & ~state)));
+    }
+
+    /** The clothes and the abilities of this kind of raider. */
+    public final VillagerBiomeType getStyle() {
+        return this.style;
+    }
+
+    /** Every kind has two textures by chance. */
+    public final boolean hasSecondLook() {
+        return this.hasState(FLAG_SECOND_LOOK);
     }
 
     public boolean isCelebrating() {
@@ -222,6 +242,34 @@ public abstract class EntityRaider extends EntityMob {
     public void setAttackTarget(EntityLivingBase target) {
         boolean ignored = target != null && (RaiderData.isIllagerFriend(target) || IllagerStructures.isCaged(target));
         super.setAttackTarget(ignored ? null : target);
+    }
+
+    @Override
+    public void writeEntityToNBT(NBTTagCompound tag) {
+        super.writeEntityToNBT(tag);
+        tag.setBoolean(SECOND_LOOK, this.hasSecondLook());
+    }
+
+    @Override
+    public void readEntityFromNBT(NBTTagCompound tag) {
+        super.readEntityFromNBT(tag);
+        if (tag.hasKey(SECOND_LOOK)) {
+            this.setState(FLAG_SECOND_LOOK, tag.getBoolean(SECOND_LOOK));
+        }
+    }
+
+    /** The clothes of the desert do not catch fire from burning bolts, only from lava. */
+    @Override
+    public void setFire(int seconds) {
+        if (this.style != VillagerBiomeType.DESERT || this.handleLavaMovement()) {
+            super.setFire(seconds);
+        }
+    }
+
+    @Override
+    public boolean isPotionApplicable(PotionEffect effect) {
+        return (this.style != VillagerBiomeType.SWAMP || effect.getPotionID() != Potion.poison.id)
+            && super.isPotionApplicable(effect);
     }
 
     @Override

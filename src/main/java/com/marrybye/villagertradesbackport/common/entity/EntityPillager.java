@@ -17,6 +17,7 @@ import net.minecraft.world.World;
 
 import com.marrybye.villagertradesbackport.common.ai.EntityAICrossbowAttack;
 import com.marrybye.villagertradesbackport.common.ai.EntityAIHoldGround;
+import com.marrybye.villagertradesbackport.common.data.VillagerBiomeType;
 import com.marrybye.villagertradesbackport.common.item.CrossbowShooting;
 import com.marrybye.villagertradesbackport.common.item.ModEnchantments;
 import com.marrybye.villagertradesbackport.common.item.ModItems;
@@ -31,7 +32,11 @@ public class EntityPillager extends EntityIllager implements IRangedAttackMob {
     private int chargeTicks;
 
     public EntityPillager(World world) {
-        super(world);
+        this(world, VillagerBiomeType.PLAINS);
+    }
+
+    protected EntityPillager(World world, VillagerBiomeType style) {
+        super(world, style);
         this.tasks.addTask(2, new EntityAIHoldGround(this, 10.0F));
         this.tasks.addTask(3, new EntityAICrossbowAttack(this, 1.0D, 8.0F));
         this.tasks.addTask(8, new EntityAIWander(this, 0.6D));
@@ -146,4 +151,46 @@ public class EntityPillager extends EntityIllager implements IRangedAttackMob {
     /** The 26.4 loot table is empty; the crossbow and the banner drop as equipment. */
     @Override
     protected void dropFewItems(boolean killedByPlayer, int looting) {}
+
+    public static final class Desert extends EntityPillager {
+
+        public Desert(World world) {
+            super(world, VillagerBiomeType.DESERT);
+        }
+    }
+
+    public static final class Jungle extends EntityPillager {
+
+        public Jungle(World world) {
+            super(world, VillagerBiomeType.JUNGLE);
+        }
+    }
+
+    public static final class Savanna extends EntityPillager {
+
+        public Savanna(World world) {
+            super(world, VillagerBiomeType.SAVANNA);
+        }
+    }
+
+    public static final class Snow extends EntityPillager {
+
+        public Snow(World world) {
+            super(world, VillagerBiomeType.SNOW);
+        }
+    }
+
+    public static final class Swamp extends EntityPillager {
+
+        public Swamp(World world) {
+            super(world, VillagerBiomeType.SWAMP);
+        }
+    }
+
+    public static final class Taiga extends EntityPillager {
+
+        public Taiga(World world) {
+            super(world, VillagerBiomeType.TAIGA);
+        }
+    }
 }

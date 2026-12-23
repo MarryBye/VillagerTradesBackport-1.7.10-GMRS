@@ -11,9 +11,12 @@ import net.minecraft.world.biome.BiomeGenBase;
 
 import com.marrybye.villagertradesbackport.Config;
 import com.marrybye.villagertradesbackport.VillagerTradesBackport;
+import com.marrybye.villagertradesbackport.common.data.VillagerBiomeType;
 import com.marrybye.villagertradesbackport.common.entity.EntityPillager;
 import com.marrybye.villagertradesbackport.common.entity.EntityRaider;
+import com.marrybye.villagertradesbackport.common.entity.ModEntities;
 import com.marrybye.villagertradesbackport.common.entity.RaiderData;
+import com.marrybye.villagertradesbackport.common.entity.RaiderStyle;
 
 /** Sends pillager patrols to players in the overworld, port of 26.4 PatrolSpawner. */
 public class PatrolSpawner {
@@ -63,9 +66,10 @@ public class PatrolSpawner {
             return 0;
         }
         int size = (int) Math.ceil(getEffectiveDifficulty(world, x, z)) + 1;
+        VillagerBiomeType style = RaiderStyle.at(world, x, z);
         int spawned = 0;
         for (int i = 0; i < size; ++i) {
-            if (this.spawnMember(world, x, z, i == 0)) {
+            if (this.spawnMember(world, style, x, z, i == 0)) {
                 spawned++;
             } else if (i == 0) {
                 break;
@@ -77,13 +81,13 @@ public class PatrolSpawner {
         return spawned;
     }
 
-    private boolean spawnMember(World world, int x, int z, boolean leader) {
+    private boolean spawnMember(World world, VillagerBiomeType style, int x, int z, boolean leader) {
         int y = world.getHeightValue(x, z);
         if (y <= 0 || !World.doesBlockHaveSolidTopSurface(world, x, y - 1, z)
             || world.getSavedLightValue(EnumSkyBlock.Block, x, y, z) > 8) {
             return false;
         }
-        EntityPillager pillager = new EntityPillager(world);
+        EntityPillager pillager = ModEntities.create(EntityPillager.class, style, world);
         pillager.setLocationAndAngles(x + 0.5D, y, z + 0.5D, world.rand.nextFloat() * 360.0F, 0.0F);
         if (!world.getCollidingBoundingBoxes(pillager, pillager.boundingBox)
             .isEmpty() || world.isAnyLiquid(pillager.boundingBox)) {

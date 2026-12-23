@@ -19,6 +19,7 @@ import net.minecraft.world.World;
 
 import com.marrybye.villagertradesbackport.common.ai.EntityAIHoldGround;
 import com.marrybye.villagertradesbackport.common.ai.EntityAIRaiderMelee;
+import com.marrybye.villagertradesbackport.common.data.VillagerBiomeType;
 import com.marrybye.villagertradesbackport.common.raid.Raid;
 
 /** Axe illager, port of 26.4 Vindicator. */
@@ -27,7 +28,11 @@ public class EntityVindicator extends EntityIllager {
     private boolean johnny;
 
     public EntityVindicator(World world) {
-        super(world);
+        this(world, VillagerBiomeType.PLAINS);
+    }
+
+    protected EntityVindicator(World world, VillagerBiomeType style) {
+        super(world, style);
         this.getNavigator()
             .setBreakDoors(true);
         this.tasks.addTask(2, new EntityAIBreakDoor(this) {
@@ -157,6 +162,48 @@ public class EntityVindicator extends EntityIllager {
         }
         if (count > 0) {
             raider.dropItem(Items.emerald, count);
+        }
+    }
+
+    public static final class Desert extends EntityVindicator {
+
+        public Desert(World world) {
+            super(world, VillagerBiomeType.DESERT);
+        }
+    }
+
+    public static final class Jungle extends EntityVindicator {
+
+        public Jungle(World world) {
+            super(world, VillagerBiomeType.JUNGLE);
+        }
+    }
+
+    public static final class Savanna extends EntityVindicator {
+
+        public Savanna(World world) {
+            super(world, VillagerBiomeType.SAVANNA);
+        }
+    }
+
+    public static final class Snow extends EntityVindicator {
+
+        public Snow(World world) {
+            super(world, VillagerBiomeType.SNOW);
+        }
+    }
+
+    public static final class Swamp extends EntityVindicator {
+
+        public Swamp(World world) {
+            super(world, VillagerBiomeType.SWAMP);
+        }
+    }
+
+    public static final class Taiga extends EntityVindicator {
+
+        public Taiga(World world) {
+            super(world, VillagerBiomeType.TAIGA);
         }
     }
 }

@@ -24,17 +24,17 @@ public class RenderIllager extends RenderLiving {
     private static final float SCALE = 0.9375F;
 
     private final ModelIllager model;
-    private final ResourceLocation texture;
+    private final RaiderTextures textures;
 
     public RenderIllager(String name) {
         super(new ModelIllager(), 0.5F);
         this.model = (ModelIllager) this.mainModel;
-        this.texture = new ResourceLocation("villagertradesbackport", "textures/entity/illager/" + name + ".png");
+        this.textures = new RaiderTextures(name);
     }
 
     @Override
     protected ResourceLocation getEntityTexture(Entity entity) {
-        return this.texture;
+        return this.textures.get(entity);
     }
 
     @Override

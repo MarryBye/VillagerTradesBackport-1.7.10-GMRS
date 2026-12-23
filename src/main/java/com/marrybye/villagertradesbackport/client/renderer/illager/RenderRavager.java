@@ -6,9 +6,7 @@ import net.minecraft.util.ResourceLocation;
 
 public class RenderRavager extends RenderLiving {
 
-    private static final ResourceLocation TEXTURE = new ResourceLocation(
-        "villagertradesbackport",
-        "textures/entity/illager/ravager.png");
+    private final RaiderTextures textures = new RaiderTextures("ravager");
 
     public RenderRavager() {
         super(new ModelRavager(), 1.1F);
@@ -16,6 +14,6 @@ public class RenderRavager extends RenderLiving {
 
     @Override
     protected ResourceLocation getEntityTexture(Entity entity) {
-        return TEXTURE;
+        return this.textures.get(entity);
     }
 }

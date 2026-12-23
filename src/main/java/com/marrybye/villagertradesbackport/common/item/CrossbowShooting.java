@@ -11,6 +11,9 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.Vec3;
 
+import com.marrybye.villagertradesbackport.common.data.VillagerBiomeType;
+import com.marrybye.villagertradesbackport.common.entity.EntityRaider;
+
 /** Charging and shooting shared by players and pillagers, port of 26.4 CrossbowItem. */
 public final class CrossbowShooting {
 
@@ -103,6 +106,9 @@ public final class CrossbowShooting {
             Vec3 shot = rotateSideways(direction, angle);
             arrow.setThrowableHeading(shot.xCoord, shot.yCoord, shot.zCoord, power, inaccuracy);
             arrow.setIsCritical(shooter instanceof EntityPlayer);
+            if (shooter instanceof EntityRaider && ((EntityRaider) shooter).getStyle() == VillagerBiomeType.DESERT) {
+                arrow.setFire(100);
+            }
             if (i > 0 || shooter instanceof EntityPlayer && ((EntityPlayer) shooter).capabilities.isCreativeMode) {
                 arrow.canBePickedUp = shooter instanceof EntityPlayer ? 2 : 0;
             }

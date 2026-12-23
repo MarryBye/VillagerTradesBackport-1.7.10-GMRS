@@ -105,7 +105,12 @@ Where 1.7.10 has no equivalent API or content, the closest 1.7.10 behavior is us
 - Captains always give Bad Omen when a player kills them, other illagers with a chance of `illagerBadOmenChance` (10 %).
   Raiders of a running raid never do. `badOmenSourceEntities` adds further entity names.
 - Entering a village with Bad Omen starts a raid or strengthens the one that is already running, and consumes the effect.
-- 3, 5 or 7 waves on Easy, Normal or Hard (configurable) plus one more from Bad Omen II on. Waves consist of pillagers,
+- Bad Omen has five levels; every further captain or lucky illager kill raises it by one. The level decides how much of
+  a raid comes (`raidWavesByOmenLevel`, not in 26.4): 1, 2, 2, 3, 3 waves on Easy, 1, 2, 3, 4, 5 on Normal and
+  2, 3, 5, 6, 7 on Hard for levels I to V, plus the bonus wave at level V. An omen brought into a running raid adds its
+  level and the waves that go with it. When the option is off, every raid has all waves of the difficulty and the bonus
+  wave from level II on, as in 26.4.
+- The full 3, 5 or 7 waves on Easy, Normal or Hard are configurable. Waves consist of pillagers,
   vindicators, evokers, witches and ravagers in the 26.4 numbers, with ravager riders, a captain per wave and enchanted
   weapons for higher omen levels. `raidSizePercent` scales them.
 - Any number of raids can run at the same time. A raid freezes while its village is not loaded or nobody is in the
@@ -122,6 +127,22 @@ Where 1.7.10 has no equivalent API or content, the closest 1.7.10 behavior is us
 - Pillager (crossbow), vindicator (iron axe, breaks doors in raids, "Johnny"), evoker (fangs and vexes, recolours blue
   sheep), vex and ravager (roar, tramples leaves and crops) with 26.4 models, textures, sounds, health and drops. Each
   has a spawn egg in the 1.7.10 style.
+- Pillagers, vindicators, evokers and ravagers come in the seven clothing styles of the villagers (`enableRaiderStyles`, not
+  in 26.4). PLAINS are those of 26.4; every other style is a kind of its own with its own entity name and spawn egg. Two
+  textures per kind are chosen by chance and saved. Vexes have no styles. Health, damage and drops are the same for all.
+
+  | Style | Everything that hurts (bolts, axes, fangs, horns and roar) also |
+  | --- | --- |
+  | Desert | sets on fire for 4 s, bolts burn; these raiders only catch fire in lava |
+  | Snow | gives Slowness II for 4 s |
+  | Swamp | gives Poison I for 4 s; these raiders cannot be poisoned |
+  | Jungle | gives Weakness I for 6 s |
+  | Savanna | gives raiders within 8 blocks Speed I for 5 s |
+  | Taiga | pushes the target farther away |
+
+- Patrols, outposts and mansions use the style of their biome, where rivers and beaches count as the land beside them;
+  biomes of other mods are matched by name and `BiomeDictionary`. A raid is dressed like most villagers of its village.
+- `java tools/RaiderTextures.java` redraws these textures.
 - Crossbow with charging, Quick Charge and Multishot; enchantment IDs are configurable or allocated automatically.
 - Totem of Undying from evokers: saves from death with the 26.4 effects, animation, particles and sound. It works in the
   hand, in the off hand of Backhand and, with `totemFromInventory`, anywhere in the inventory.
@@ -151,7 +172,9 @@ Where 1.7.10 has no equivalent API or content, the closest 1.7.10 behavior is us
   vindicators and evokers.
 - Pillager outposts generate in deserts, plains, savannas, taigas, snowy plains and mountains away from villages, with
   a tower, tents, targets, log piles and cages with iron golems. Only pillagers spawn there as monsters, also by day,
-  and no more once `outpostPillagerLimit` (10) of them are around. They leave a caged golem alone until it gets out.
+  and no more once `outpostPillagerLimit` (10) of them are around. A missing guard comes back even while
+  the mob cap is full: every ten seconds one, at least 24 blocks away from players. They leave a caged golem alone
+  until it gets out.
 - Both can be disabled, and `mansionSpacing` and `outpostSpacing` set the distance. They appear in new chunks only and
   not in superflat worlds. A structure at the border of an explored area can be cut off there.
 

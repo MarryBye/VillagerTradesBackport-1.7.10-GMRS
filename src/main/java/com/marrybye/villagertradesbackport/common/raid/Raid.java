@@ -13,6 +13,7 @@ import net.minecraft.util.MathHelper;
 import net.minecraft.world.EnumDifficulty;
 
 import com.marrybye.villagertradesbackport.Config;
+import com.marrybye.villagertradesbackport.common.data.VillagerBiomeType;
 
 /** Persistent state of one raid. */
 public class Raid {
@@ -57,6 +58,7 @@ public class Raid {
     }
 
     static final int WAVE_COOLDOWN = 300;
+    static final int MAX_OMEN_LEVEL = 5;
 
     public final int id;
     public int centerX;
@@ -74,22 +76,44 @@ public class Raid {
     float totalHealth;
     Status status = Status.ONGOING;
     transient int[] nextSpawnPos;
+    /** Clothes of the raiders, chosen with the first wave. */
+    VillagerBiomeType style;
 
     final Map<UUID, Member> members = new HashMap<UUID, Member>();
     /** Captain of each wave. */
     private final Map<Integer, UUID> leaders = new HashMap<Integer, UUID>();
     final Set<UUID> heroes = new HashSet<UUID>();
 
-    Raid(int id, int centerX, int centerY, int centerZ, int omenLevel, int totalWaves) {
+    private Raid(int id, int centerX, int centerY, int centerZ, int omenLevel, int totalWaves) {
         this.id = id;
         this.centerX = centerX;
         this.centerY = centerY;
         this.centerZ = centerZ;
-        this.omenLevel = Math.max(1, Math.min(5, omenLevel));
+        this.omenLevel = Math.max(1, Math.min(MAX_OMEN_LEVEL, omenLevel));
         this.totalWaves = Math.max(1, totalWaves);
     }
 
-    public static int getWaveCount(EnumDifficulty difficulty) {
+    Raid(int id, int centerX, int centerY, int centerZ, int omenLevel, EnumDifficulty difficulty) {
+        this(id, centerX, centerY, centerZ, omenLevel, getWaveCount(difficulty, omenLevel));
+    }
+
+    /** Raises the omen level of a running raid. Waves are only ever added. */
+    void absorbOmen(int level, EnumDifficulty difficulty) {
+        this.omenLevel = Math.min(MAX_OMEN_LEVEL, this.omenLevel + level);
+        this.totalWaves = Math.max(this.totalWaves, getWaveCount(difficulty, this.omenLevel));
+    }
+
+    /** Regular waves of a raid. 26.4 ignores the omen level here and always sends all waves of the difficulty. */
+    static int getWaveCount(EnumDifficulty difficulty, int omenLevel) {
+        int waves = getMaxWaveCount(difficulty);
+        if (!Config.raidWavesByOmenLevel) {
+            return waves;
+        }
+        int level = Math.max(1, Math.min(MAX_OMEN_LEVEL, omenLevel));
+        return (waves * level + MAX_OMEN_LEVEL - 1) / MAX_OMEN_LEVEL;
+    }
+
+    private static int getMaxWaveCount(EnumDifficulty difficulty) {
         switch (difficulty) {
             case EASY:
                 return Config.raidWavesEasy;
@@ -139,7 +163,7 @@ public class Raid {
     }
 
     private boolean hasBonusWave() {
-        return this.omenLevel > 1;
+        return this.omenLevel >= (Config.raidWavesByOmenLevel ? MAX_OMEN_LEVEL : 2);
     }
 
     boolean isBonusWaveNext() {
@@ -147,12 +171,11 @@ public class Raid {
     }
 
     boolean hasMoreWaves() {
-        return this.hasBonusWave() ? this.groupsSpawned <= this.totalWaves : !this.isFinalWave();
+        return this.groupsSpawned < this.totalWaves || this.isBonusWaveNext();
     }
 
     boolean shouldSpawnGroup() {
-        return this.cooldownTicks == 0 && this.members.isEmpty()
-            && (this.groupsSpawned < this.totalWaves || this.isBonusWaveNext());
+        return this.cooldownTicks == 0 && this.members.isEmpty() && this.hasMoreWaves();
     }
 
     public int getRaidersAlive() {
@@ -202,6 +225,9 @@ public class Raid {
         tag.setLong("TicksActive", this.ticksActive);
         tag.setFloat("TotalHealth", this.totalHealth);
         tag.setString("Status", this.status.name());
+        if (this.style != null) {
+            tag.setString("Style", this.style.name());
+        }
         NBTTagList raiders = new NBTTagList();
         for (Map.Entry<UUID, Member> entry : this.members.entrySet()) {
             NBTTagCompound raider = writeUuid(entry.getKey());
@@ -243,6 +269,9 @@ public class Raid {
                 .equals(tag.getString("Status"))) {
                 raid.status = status;
             }
+        }
+        if (tag.hasKey("Style")) {
+            raid.style = VillagerBiomeType.fromName(tag.getString("Style"));
         }
         NBTTagList raiders = tag.getTagList("Raiders", 10);
         for (int i = 0; i < raiders.tagCount(); ++i) {

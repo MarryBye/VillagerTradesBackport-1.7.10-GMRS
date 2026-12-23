@@ -78,7 +78,9 @@ public class Config {
 
     // --- Raids ---
     public static boolean enableRaids = true;
-    /** Regular waves per difficulty; Bad Omen above level I adds one more. */
+    /** Let the Bad Omen level decide how many of the waves come; off is 26.4, where only the difficulty counts. */
+    public static boolean raidWavesByOmenLevel = true;
+    /** Regular waves per difficulty. */
     public static int raidWavesEasy = 3;
     public static int raidWavesNormal = 5;
     public static int raidWavesHard = 7;
@@ -86,6 +88,8 @@ public class Config {
     public static int raidSizePercent = 100;
     /** Send pillager patrols to players from the sixth day on. */
     public static boolean enablePatrols = true;
+    /** Dress raiders for the climate or the attacked village, with the abilities of these clothes. */
+    public static boolean enableRaiderStyles = true;
     /** Chance in percent that an ordinary illager killed outside a raid gives Bad Omen; captains always do. */
     public static int illagerBadOmenChance = 10;
     public static String[] badOmenSourceEntities = new String[0];
@@ -270,6 +274,11 @@ public class Config {
             CATEGORY_RAIDS,
             enableRaids,
             "Enable village raids and the Hero of the Village effect.");
+        raidWavesByOmenLevel = configuration.getBoolean(
+            "raidWavesByOmenLevel",
+            CATEGORY_RAIDS,
+            raidWavesByOmenLevel,
+            "Bad Omen I to V brings 20, 40, 60, 80 or 100 percent of the raid waves (rounded up) and the bonus wave comes at level V only. When off, every raid has all waves and the bonus wave from level II on, as in vanilla.");
         raidWavesEasy = wavesOption("raidWavesEasy", raidWavesEasy, "easy");
         raidWavesNormal = wavesOption("raidWavesNormal", raidWavesNormal, "normal");
         raidWavesHard = wavesOption("raidWavesHard", raidWavesHard, "hard");
@@ -285,6 +294,11 @@ public class Config {
             CATEGORY_RAIDS,
             enablePatrols,
             "Send pillager patrols to players in the overworld from the sixth day on.");
+        enableRaiderStyles = configuration.getBoolean(
+            "enableRaiderStyles",
+            CATEGORY_RAIDS,
+            enableRaiderStyles,
+            "Patrols, outposts, mansions and raids have illagers and ravagers dressed for the biome or the village, with their own abilities. When off, only the vanilla ones appear; spawn eggs always work.");
         illagerBadOmenChance = configuration.getInt(
             "illagerBadOmenChance",
             CATEGORY_RAIDS,
@@ -464,6 +478,8 @@ public class Config {
 
         configuration.get(CATEGORY_RAIDS, "enableRaids", true)
             .set(enableRaids);
+        configuration.get(CATEGORY_RAIDS, "raidWavesByOmenLevel", true)
+            .set(raidWavesByOmenLevel);
         configuration.get(CATEGORY_RAIDS, "raidWavesEasy", 3)
             .set(raidWavesEasy);
         configuration.get(CATEGORY_RAIDS, "raidWavesNormal", 5)
@@ -474,6 +490,8 @@ public class Config {
             .set(raidSizePercent);
         configuration.get(CATEGORY_RAIDS, "enablePatrols", true)
             .set(enablePatrols);
+        configuration.get(CATEGORY_RAIDS, "enableRaiderStyles", true)
+            .set(enableRaiderStyles);
         configuration.get(CATEGORY_RAIDS, "illagerBadOmenChance", 10)
             .set(illagerBadOmenChance);
         configuration.get(CATEGORY_STRUCTURES, "enableMansions", true)

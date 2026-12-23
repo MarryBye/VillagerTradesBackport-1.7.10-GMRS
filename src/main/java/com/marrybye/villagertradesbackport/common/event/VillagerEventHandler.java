@@ -10,6 +10,7 @@ import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraftforge.event.entity.EntityEvent;
 import net.minecraftforge.event.entity.EntityJoinWorldEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.living.LivingSpawnEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.world.BlockEvent;
@@ -20,14 +21,17 @@ import com.marrybye.villagertradesbackport.common.compat.VillageNamesCompat;
 import com.marrybye.villagertradesbackport.common.data.VillagerDataIEEP;
 import com.marrybye.villagertradesbackport.common.entity.EntityIllager;
 import com.marrybye.villagertradesbackport.common.entity.EntityRaider;
+import com.marrybye.villagertradesbackport.common.entity.RaiderAbilities;
 import com.marrybye.villagertradesbackport.common.entity.RaiderData;
 import com.marrybye.villagertradesbackport.common.poi.PoiEntry;
 import com.marrybye.villagertradesbackport.common.poi.WorkstationPoiData;
 import com.marrybye.villagertradesbackport.common.potion.ModPotions;
 import com.marrybye.villagertradesbackport.common.raid.RaidManager;
 import com.marrybye.villagertradesbackport.common.trade.VillagerTradeManager;
+import com.marrybye.villagertradesbackport.common.world.IllagerStructures;
 
 import cpw.mods.fml.common.eventhandler.Event;
+import cpw.mods.fml.common.eventhandler.EventPriority;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
 
@@ -213,6 +217,13 @@ public class VillagerEventHandler {
         return this.matchesEntityKey(dead, Config.badOmenSourceEntities);
     }
 
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public void onRaiderHit(LivingHurtEvent event) {
+        if (event.source.getEntity() instanceof EntityRaider) {
+            RaiderAbilities.onHit((EntityRaider) event.source.getEntity(), event.entityLiving);
+        }
+    }
+
     /** Raid members stay in the world until the raid ends. */
     @SubscribeEvent
     public void onDespawn(LivingSpawnEvent.AllowDespawn event) {
@@ -296,5 +307,6 @@ public class VillagerEventHandler {
         if (raids != null) {
             raids.tick(event.world);
         }
+        IllagerStructures.tick(event.world);
     }
 }

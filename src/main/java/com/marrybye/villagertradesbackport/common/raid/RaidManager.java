@@ -28,11 +28,14 @@ import net.minecraft.world.WorldSavedData;
 
 import com.marrybye.villagertradesbackport.Config;
 import com.marrybye.villagertradesbackport.VillagerTradesBackport;
+import com.marrybye.villagertradesbackport.common.data.VillagerBiomeType;
 import com.marrybye.villagertradesbackport.common.entity.EntityEvoker;
 import com.marrybye.villagertradesbackport.common.entity.EntityPillager;
 import com.marrybye.villagertradesbackport.common.entity.EntityRaider;
 import com.marrybye.villagertradesbackport.common.entity.EntityVindicator;
+import com.marrybye.villagertradesbackport.common.entity.ModEntities;
 import com.marrybye.villagertradesbackport.common.entity.RaiderData;
+import com.marrybye.villagertradesbackport.common.entity.RaiderStyle;
 import com.marrybye.villagertradesbackport.common.network.ModNetwork;
 import com.marrybye.villagertradesbackport.common.network.PacketSyncRaidBar;
 import com.marrybye.villagertradesbackport.common.potion.ModPotions;
@@ -294,17 +297,21 @@ public class RaidManager extends WorldSavedData {
         int wave = raid.groupsSpawned + 1;
         raid.totalHealth = 0.0F;
         boolean leaderSet = false;
+        if (raid.style == null) {
+            raid.style = RaiderStyle.ofVillage(world, raid.centerX, raid.centerY, raid.centerZ, VILLAGE_RADIUS);
+        }
+        VillagerBiomeType style = raid.style;
         for (RaiderType type : RaiderType.values()) {
             int count = this
                 .scaleCount(type.getSpawnCount(wave, raid.totalWaves, bonusWave, world.difficultySetting, world.rand));
             int riders = 0;
             for (int i = 0; i < count; ++i) {
-                EntityCreature raider = type.create(world);
+                EntityCreature raider = type.create(world, style);
                 boolean leader = !leaderSet && raider instanceof EntityRaider && ((EntityRaider) raider).canBeLeader();
                 this.spawnRaider(world, raid, wave, raider, pos, leader);
                 leaderSet |= leader;
                 if (type == RaiderType.RAVAGER) {
-                    EntityRaider rider = this.createRider(world, wave, riders++);
+                    EntityRaider rider = this.createRider(world, style, wave, riders++);
                     if (rider != null) {
                         this.spawnRaider(world, raid, wave, rider, pos, false);
                         rider.mountEntity(raider);
@@ -314,20 +321,25 @@ public class RaidManager extends WorldSavedData {
         }
         raid.nextSpawnPos = null;
         raid.groupsSpawned++;
-        VillagerTradesBackport
-            .debug("Raid {} spawned wave {} with {} raiders", raid.id, raid.groupsSpawned, raid.members.size());
+        VillagerTradesBackport.debug(
+            "Raid {} spawned wave {} with {} raiders dressed for {}",
+            raid.id,
+            raid.groupsSpawned,
+            raid.members.size(),
+            style);
     }
 
     private int scaleCount(int count) {
         return count <= 0 ? 0 : Math.max(1, Math.round(count * Config.raidSizePercent / 100.0F));
     }
 
-    private EntityRaider createRider(World world, int wave, int index) {
+    private EntityRaider createRider(World world, VillagerBiomeType style, int wave, int index) {
         if (wave == 5) {
-            return new EntityPillager(world);
+            return ModEntities.create(EntityPillager.class, style, world);
         }
         if (wave >= 7) {
-            return index == 0 ? new EntityEvoker(world) : new EntityVindicator(world);
+            return index == 0 ? ModEntities.create(EntityEvoker.class, style, world)
+                : ModEntities.create(EntityVindicator.class, style, world);
         }
         return null;
     }
@@ -436,8 +448,8 @@ public class RaidManager extends WorldSavedData {
                 return false;
             }
             raid = this.startRaid(world, center[0], center[1], center[2], omenLevel);
-        } else if (raid.groupsSpawned == 0 || raid.omenLevel < 5) {
-            raid.omenLevel = Math.min(5, raid.omenLevel + omenLevel);
+        } else if (raid.groupsSpawned == 0 || raid.omenLevel < Raid.MAX_OMEN_LEVEL) {
+            raid.absorbOmen(omenLevel, world.difficultySetting);
         } else {
             // The raid is already at its strongest, so the omen stays for the next village.
             return false;
@@ -445,17 +457,18 @@ public class RaidManager extends WorldSavedData {
         player.removePotionEffect(ModPotions.badOmen.id);
         this.markDirty();
         VillagerTradesBackport.debug(
-            "Raid {} at {}, {}, {} has omen level {}",
+            "Raid {} at {}, {}, {} has omen level {} and {} regular waves",
             raid.id,
             raid.centerX,
             raid.centerY,
             raid.centerZ,
-            raid.omenLevel);
+            raid.omenLevel,
+            raid.totalWaves);
         return true;
     }
 
     public Raid startRaid(World world, int x, int y, int z, int omenLevel) {
-        Raid raid = new Raid(this.nextId++, x, y, z, omenLevel, Raid.getWaveCount(world.difficultySetting));
+        Raid raid = new Raid(this.nextId++, x, y, z, omenLevel, world.difficultySetting);
         this.raids.put(raid.id, raid);
         this.markDirty();
         return raid;

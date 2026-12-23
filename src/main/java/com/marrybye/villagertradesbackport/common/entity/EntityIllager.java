@@ -2,6 +2,8 @@ package com.marrybye.villagertradesbackport.common.entity;
 
 import net.minecraft.world.World;
 
+import com.marrybye.villagertradesbackport.common.data.VillagerBiomeType;
+
 /** Humanoid illager with the arm poses of 26.4 AbstractIllager. */
 public abstract class EntityIllager extends EntityRaider {
 
@@ -15,8 +17,8 @@ public abstract class EntityIllager extends EntityRaider {
         NEUTRAL
     }
 
-    protected EntityIllager(World world) {
-        super(world);
+    protected EntityIllager(World world, VillagerBiomeType style) {
+        super(world, style);
         this.setSize(0.6F, 1.95F);
     }
 

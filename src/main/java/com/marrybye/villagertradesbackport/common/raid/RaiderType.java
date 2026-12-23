@@ -7,10 +7,12 @@ import net.minecraft.entity.monster.EntityWitch;
 import net.minecraft.world.EnumDifficulty;
 import net.minecraft.world.World;
 
+import com.marrybye.villagertradesbackport.common.data.VillagerBiomeType;
 import com.marrybye.villagertradesbackport.common.entity.EntityEvoker;
 import com.marrybye.villagertradesbackport.common.entity.EntityPillager;
 import com.marrybye.villagertradesbackport.common.entity.EntityRavager;
 import com.marrybye.villagertradesbackport.common.entity.EntityVindicator;
+import com.marrybye.villagertradesbackport.common.entity.ModEntities;
 
 /** Wave composition of 26.4 Raid.RaiderType. The index is the wave number; the bonus wave uses the last regular one. */
 public enum RaiderType {
@@ -27,18 +29,19 @@ public enum RaiderType {
         this.spawnsPerWave = spawnsPerWave;
     }
 
-    public EntityCreature create(World world) {
+    /** @param style clothes of the raiders; witches have only their own */
+    public EntityCreature create(World world, VillagerBiomeType style) {
         switch (this) {
             case VINDICATOR:
-                return new EntityVindicator(world);
+                return ModEntities.create(EntityVindicator.class, style, world);
             case EVOKER:
-                return new EntityEvoker(world);
+                return ModEntities.create(EntityEvoker.class, style, world);
             case PILLAGER:
-                return new EntityPillager(world);
+                return ModEntities.create(EntityPillager.class, style, world);
             case WITCH:
                 return new EntityWitch(world);
             default:
-                return new EntityRavager(world);
+                return ModEntities.create(EntityRavager.class, style, world);
         }
     }
 

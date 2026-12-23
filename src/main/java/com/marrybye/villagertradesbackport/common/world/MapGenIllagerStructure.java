@@ -1,5 +1,7 @@
 package com.marrybye.villagertradesbackport.common.world;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Random;
 
 import net.minecraft.world.World;
@@ -65,6 +67,20 @@ abstract class MapGenIllagerStructure extends MapGenStructure {
             }
         }
         return null;
+    }
+
+    /** The boxes of all structures of this kind that are known so far. */
+    List<StructureBoundingBox> getBoxes() {
+        // Also loads the structures saved with the world.
+        this.func_142038_b(0, 0, 0);
+        List<StructureBoundingBox> boxes = new ArrayList<StructureBoundingBox>();
+        for (Object value : this.structureMap.values()) {
+            StructureStart start = (StructureStart) value;
+            if (start.isSizeableStructure()) {
+                boxes.add(start.getBoundingBox());
+            }
+        }
+        return boxes;
     }
 
     /** Plans the structures around a chunk and places the parts that lie in it. */

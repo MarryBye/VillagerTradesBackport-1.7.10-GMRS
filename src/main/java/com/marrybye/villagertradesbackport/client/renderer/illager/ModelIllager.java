@@ -32,6 +32,10 @@ public class ModelIllager extends ModelBase {
         nose.addBox(-1.0F, -1.0F, -6.0F, 2, 4, 2);
         nose.setRotationPoint(0.0F, -2.0F, 0.0F);
         this.head.addChild(nose);
+        // Turbans, hoods and scarves; empty in the 26.4 textures.
+        this.head.setTextureOffset(32, 0)
+            .addBox(-4.0F, -10.0F, -4.0F, 8, 10, 8, 0.51F);
+        this.head.setTextureOffset(0, 0);
 
         this.body = new ModelRenderer(this, 16, 20);
         this.body.addBox(-4.0F, 0.0F, -3.0F, 8, 12, 6);

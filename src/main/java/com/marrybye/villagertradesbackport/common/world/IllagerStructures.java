@@ -12,6 +12,7 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.monster.EntityIronGolem;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.MathHelper;
+import net.minecraft.world.EnumDifficulty;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 import net.minecraft.world.WorldType;
@@ -24,7 +25,10 @@ import net.minecraftforge.event.terraingen.PopulateChunkEvent;
 import net.minecraftforge.event.world.WorldEvent;
 
 import com.marrybye.villagertradesbackport.Config;
+import com.marrybye.villagertradesbackport.common.data.VillagerBiomeType;
 import com.marrybye.villagertradesbackport.common.entity.EntityPillager;
+import com.marrybye.villagertradesbackport.common.entity.ModEntities;
+import com.marrybye.villagertradesbackport.common.entity.RaiderStyle;
 
 import cpw.mods.fml.common.IWorldGenerator;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
@@ -39,11 +43,11 @@ public final class IllagerStructures implements IWorldGenerator {
     private static final int OVERWORLD = 0;
     /** Guards this far outside of the camp still count as its garrison. */
     private static final double GUARD_RANGE = 32.0D;
-    private static final BiomeGenBase.SpawnListEntry PILLAGER_SPAWN = new BiomeGenBase.SpawnListEntry(
-        EntityPillager.class,
-        1,
-        1,
-        1);
+    /** A garrison gets one new guard in this time, no matter how many other monsters are around. */
+    private static final int GUARD_INTERVAL = 200;
+    private static final int GUARD_TRIES = 24;
+    private static final double MIN_PLAYER_DISTANCE = 24.0D;
+    private static final double MAX_PLAYER_DISTANCE = 128.0D;
 
     private static final class Generators {
 
@@ -136,14 +140,75 @@ public final class IllagerStructures implements IWorldGenerator {
             return null;
         }
         List<BiomeGenBase.SpawnListEntry> spawns = new ArrayList<BiomeGenBase.SpawnListEntry>();
+        if (needsGuard(world, outpost)) {
+            spawns.add(
+                new BiomeGenBase.SpawnListEntry(
+                    ModEntities.getKind(EntityPillager.class, getStyle(world, outpost)),
+                    1,
+                    1,
+                    1));
+        }
+        return spawns;
+    }
+
+    private static boolean needsGuard(World world, StructureBoundingBox outpost) {
         AxisAlignedBB area = AxisAlignedBB
             .getBoundingBox(outpost.minX, 0.0D, outpost.minZ, outpost.maxX + 1.0D, 256.0D, outpost.maxZ + 1.0D)
             .expand(GUARD_RANGE, 0.0D, GUARD_RANGE);
-        if (world.getEntitiesWithinAABB(EntityPillager.class, area)
-            .size() < Config.outpostPillagerLimit) {
-            spawns.add(PILLAGER_SPAWN);
+        return world.getEntitiesWithinAABB(EntityPillager.class, area)
+            .size() < Config.outpostPillagerLimit;
+    }
+
+    /** The whole garrison is dressed for the biome in the middle of the outpost. */
+    private static VillagerBiomeType getStyle(World world, StructureBoundingBox outpost) {
+        return RaiderStyle.at(world, outpost.getCenterX(), outpost.getCenterZ());
+    }
+
+    /**
+     * Keeps outposts manned. The natural spawner stops when the monsters in the caves below and in the land around
+     * fill the mob cap, so an outpost would stay empty once its guards are dead.
+     */
+    public static void tick(World world) {
+        if (world.getTotalWorldTime() % GUARD_INTERVAL != 0L || !Config.enableOutposts
+            || world.difficultySetting == EnumDifficulty.PEACEFUL
+            || !world.getGameRules()
+                .getGameRuleBooleanValue("doMobSpawning")) {
+            return;
         }
-        return spawns;
+        Generators found = INSTANCE.getGenerators(world);
+        if (found == null) {
+            return;
+        }
+        for (StructureBoundingBox outpost : found.outposts.getBoxes()) {
+            if (world
+                .getClosestPlayer(outpost.getCenterX(), outpost.getCenterY(), outpost.getCenterZ(), MAX_PLAYER_DISTANCE)
+                != null && world.checkChunksExist(outpost.minX, 0, outpost.minZ, outpost.maxX, 255, outpost.maxZ)
+                && needsGuard(world, outpost)) {
+                spawnGuard(world, outpost);
+            }
+        }
+    }
+
+    private static void spawnGuard(World world, StructureBoundingBox outpost) {
+        EntityPillager guard = ModEntities.create(EntityPillager.class, getStyle(world, outpost), world);
+        for (int i = 0; i < GUARD_TRIES; ++i) {
+            int x = outpost.minX + world.rand.nextInt(outpost.getXSize());
+            int z = outpost.minZ + world.rand.nextInt(outpost.getZSize());
+            int y = outpost.minY + world.rand.nextInt(outpost.getYSize());
+            while (y > outpost.minY && !World.doesBlockHaveSolidTopSurface(world, x, y - 1, z)) {
+                --y;
+            }
+            if (!World.doesBlockHaveSolidTopSurface(world, x, y - 1, z)
+                || world.getClosestPlayer(x + 0.5D, y, z + 0.5D, MIN_PLAYER_DISTANCE) != null) {
+                continue;
+            }
+            guard.setLocationAndAngles(x + 0.5D, y, z + 0.5D, world.rand.nextFloat() * 360.0F, 0.0F);
+            if (guard.getCanSpawnHere()) {
+                guard.onSpawnWithEgg(null);
+                world.spawnEntityInWorld(guard);
+                return;
+            }
+        }
     }
 
     /** Iron golems held in an outpost are prisoners, not enemies, until they leave their cage. */

@@ -16,6 +16,8 @@ import net.minecraft.world.gen.structure.StructureComponent;
 import com.marrybye.villagertradesbackport.common.entity.EntityEvoker;
 import com.marrybye.villagertradesbackport.common.entity.EntityRaider;
 import com.marrybye.villagertradesbackport.common.entity.EntityVindicator;
+import com.marrybye.villagertradesbackport.common.entity.ModEntities;
+import com.marrybye.villagertradesbackport.common.entity.RaiderStyle;
 import com.marrybye.villagertradesbackport.mixins.AccessorEntityLiving;
 
 /** One structure template at a position, placed chunk by chunk. Must keep its public empty constructor for loading. */
@@ -192,13 +194,15 @@ public class TemplatePiece extends StructureComponent {
                 StructureLoot.fillMansionChest((IInventory) tile, random);
             }
         } else if ("Mage".equals(marker)) {
-            spawnGuard(world, new EntityEvoker(world), blockX, blockY, blockZ);
+            spawnGuard(world, EntityEvoker.class, blockX, blockY, blockZ);
         } else if ("Warrior".equals(marker)) {
-            spawnGuard(world, new EntityVindicator(world), blockX, blockY, blockZ);
+            spawnGuard(world, EntityVindicator.class, blockX, blockY, blockZ);
         }
     }
 
-    private static void spawnGuard(World world, EntityRaider guard, int blockX, int blockY, int blockZ) {
+    private static void spawnGuard(World world, Class<? extends EntityRaider> type, int blockX, int blockY,
+        int blockZ) {
+        EntityRaider guard = ModEntities.create(type, RaiderStyle.at(world, blockX, blockZ), world);
         guard.setLocationAndAngles(blockX + 0.5D, blockY, blockZ + 0.5D, 0.0F, 0.0F);
         guard.setSpawnReason(EntityRaider.SpawnReason.STRUCTURE);
         guard.onSpawnWithEgg(null);

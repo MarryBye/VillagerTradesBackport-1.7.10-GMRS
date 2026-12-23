@@ -20,6 +20,7 @@ import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
 
 import com.marrybye.villagertradesbackport.common.ai.EntityAIRaiderMelee;
+import com.marrybye.villagertradesbackport.common.data.VillagerBiomeType;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -38,7 +39,11 @@ public class EntityRavager extends EntityRaider {
     private int roarTick;
 
     public EntityRavager(World world) {
-        super(world);
+        this(world, VillagerBiomeType.PLAINS);
+    }
+
+    protected EntityRavager(World world, VillagerBiomeType style) {
+        super(world, style);
         this.setSize(1.95F, 2.2F);
         this.stepHeight = 1.0F;
         this.experienceValue = 20;
@@ -297,5 +302,47 @@ public class EntityRavager extends EntityRaider {
         this.attackTick = tag.getInteger("AttackTick");
         this.stunnedTick = tag.getInteger("StunTick");
         this.roarTick = tag.getInteger("RoarTick");
+    }
+
+    public static final class Desert extends EntityRavager {
+
+        public Desert(World world) {
+            super(world, VillagerBiomeType.DESERT);
+        }
+    }
+
+    public static final class Jungle extends EntityRavager {
+
+        public Jungle(World world) {
+            super(world, VillagerBiomeType.JUNGLE);
+        }
+    }
+
+    public static final class Savanna extends EntityRavager {
+
+        public Savanna(World world) {
+            super(world, VillagerBiomeType.SAVANNA);
+        }
+    }
+
+    public static final class Snow extends EntityRavager {
+
+        public Snow(World world) {
+            super(world, VillagerBiomeType.SNOW);
+        }
+    }
+
+    public static final class Swamp extends EntityRavager {
+
+        public Swamp(World world) {
+            super(world, VillagerBiomeType.SWAMP);
+        }
+    }
+
+    public static final class Taiga extends EntityRavager {
+
+        public Taiga(World world) {
+            super(world, VillagerBiomeType.TAIGA);
+        }
     }
 }

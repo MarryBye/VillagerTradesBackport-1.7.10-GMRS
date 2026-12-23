@@ -16,6 +16,7 @@ import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
 
+import com.marrybye.villagertradesbackport.common.data.VillagerBiomeType;
 import com.marrybye.villagertradesbackport.common.item.ModItems;
 
 import cpw.mods.fml.relauncher.Side;
@@ -51,7 +52,11 @@ public class EntityEvoker extends EntityIllager {
     private EntitySheep wololoTarget;
 
     public EntityEvoker(World world) {
-        super(world);
+        this(world, VillagerBiomeType.PLAINS);
+    }
+
+    protected EntityEvoker(World world, VillagerBiomeType style) {
+        super(world, style);
         this.experienceValue = 10;
         this.tasks.addTask(1, new CastingSpellGoal());
         this.tasks.addTask(2, new EntityAIAvoidEntity(this, EntityPlayer.class, 8.0F, 0.6D, 1.0D));
@@ -384,6 +389,48 @@ public class EntityEvoker extends EntityIllager {
             if (sheep != null && sheep.isEntityAlive()) {
                 sheep.setFleeceColor(RED);
             }
+        }
+    }
+
+    public static final class Desert extends EntityEvoker {
+
+        public Desert(World world) {
+            super(world, VillagerBiomeType.DESERT);
+        }
+    }
+
+    public static final class Jungle extends EntityEvoker {
+
+        public Jungle(World world) {
+            super(world, VillagerBiomeType.JUNGLE);
+        }
+    }
+
+    public static final class Savanna extends EntityEvoker {
+
+        public Savanna(World world) {
+            super(world, VillagerBiomeType.SAVANNA);
+        }
+    }
+
+    public static final class Snow extends EntityEvoker {
+
+        public Snow(World world) {
+            super(world, VillagerBiomeType.SNOW);
+        }
+    }
+
+    public static final class Swamp extends EntityEvoker {
+
+        public Swamp(World world) {
+            super(world, VillagerBiomeType.SWAMP);
+        }
+    }
+
+    public static final class Taiga extends EntityEvoker {
+
+        public Taiga(World world) {
+            super(world, VillagerBiomeType.TAIGA);
         }
     }
 }
