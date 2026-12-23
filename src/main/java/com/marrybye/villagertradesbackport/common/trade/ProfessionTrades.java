@@ -15,7 +15,9 @@ import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.village.MerchantRecipe;
 
+import com.marrybye.villagertradesbackport.common.banner.BannerPattern;
 import com.marrybye.villagertradesbackport.common.compat.ModCompatItems;
+import com.marrybye.villagertradesbackport.common.item.ModItems;
 import com.marrybye.villagertradesbackport.common.trade.TradeOfferFactory.ITradeGenerator;
 
 public class ProfessionTrades {
@@ -174,7 +176,7 @@ public class ProfessionTrades {
             VillagerProfession.BUTCHER,
             4,
             create(new ItemStack(Items.emerald), ModCompatItems.getCookedMutton(5), 16, 15, 0.05F));
-        ItemStack driedKelpBlock = ModCompatItems.getAquaItem("dried_kelp_block", 10, 0);
+        ItemStack driedKelpBlock = ModCompatItems.getOceansItem("dried_kelp_block", 10, 0);
         if (driedKelpBlock != null) {
             add(VillagerProfession.BUTCHER, 4, create(driedKelpBlock, new ItemStack(Items.emerald), 12, 30, 0.05F));
         }
@@ -221,7 +223,7 @@ public class ProfessionTrades {
         add(
             VillagerProfession.CARTOGRAPHER,
             5,
-            create(new ItemStack(Items.emerald, 8), new ItemStack(Items.painting, 3), 12, 30, 0.05F));
+            create(new ItemStack(Items.emerald, 8), ModItems.createLoomPattern(BannerPattern.GLOBE), 12, 30, 0.05F));
 
         // --- CLERIC ---
         // Novice
@@ -270,10 +272,10 @@ public class ProfessionTrades {
             add(VillagerProfession.CLERIC, 3, randomEmeraldSell(2, 4, neorismCrucifix, 8, 10, 0.05F));
         }
         // Expert
-        add(
-            VillagerProfession.CLERIC,
-            4,
-            create(ModCompatItems.getScute(4), new ItemStack(Items.emerald), 12, 30, 0.05F));
+        ItemStack scute = ModCompatItems.getScute(4);
+        if (scute != null) {
+            add(VillagerProfession.CLERIC, 4, create(scute, new ItemStack(Items.emerald), 12, 30, 0.05F));
+        }
         add(
             VillagerProfession.CLERIC,
             4,
@@ -521,10 +523,9 @@ public class ProfessionTrades {
             create(ModCompatItems.getRabbitHide(9), new ItemStack(Items.emerald), 12, 20, 0.05F));
         add(VillagerProfession.LEATHERWORKER, 3, dyedLeatherGear(7, Items.leather_chestplate, 12, 10, 0.2F));
         // Expert
-        add(
-            VillagerProfession.LEATHERWORKER,
-            4,
-            create(ModCompatItems.getScute(4), new ItemStack(Items.emerald), 12, 30, 0.05F));
+        if (scute != null) {
+            add(VillagerProfession.LEATHERWORKER, 4, create(scute, new ItemStack(Items.emerald), 12, 30, 0.05F));
+        }
         add(
             VillagerProfession.LEATHERWORKER,
             4,
@@ -571,7 +572,7 @@ public class ProfessionTrades {
         add(
             VillagerProfession.LIBRARIAN,
             4,
-            create(new ItemStack(Items.writable_book, 2), new ItemStack(Items.emerald), 12, 30, 0.05F));
+            create(new ItemStack(Items.writable_book), new ItemStack(Items.emerald), 12, 30, 0.05F));
         add(
             VillagerProfession.LIBRARIAN,
             4,

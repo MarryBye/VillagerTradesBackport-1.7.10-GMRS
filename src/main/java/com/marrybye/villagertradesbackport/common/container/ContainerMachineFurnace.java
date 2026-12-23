@@ -5,6 +5,7 @@ import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.inventory.Container;
 import net.minecraft.inventory.ICrafting;
 import net.minecraft.inventory.Slot;
+import net.minecraft.inventory.SlotFurnace;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntityFurnace;
 
@@ -26,13 +27,8 @@ public class ContainerMachineFurnace extends Container {
         this.tile = tile;
         this.addSlotToContainer(new Slot(tile, 0, 56, 17));
         this.addSlotToContainer(new Slot(tile, 1, 56, 53));
-        this.addSlotToContainer(new Slot(tile, 2, 116, 35) {
-
-            @Override
-            public boolean isItemValid(ItemStack stack) {
-                return false;
-            }
-        });
+        // SlotFurnace also grants the smelting experience.
+        this.addSlotToContainer(new SlotFurnace(playerInv.player, tile, 2, 116, 35));
         for (int row = 0; row < 3; ++row) {
             for (int col = 0; col < 9; ++col) {
                 this.addSlotToContainer(new Slot(playerInv, col + row * 9 + 9, 8 + col * 18, 84 + row * 18));

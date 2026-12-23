@@ -90,7 +90,7 @@ public class GuiStonecutter extends GuiContainer {
 
     private void selectRecipe(int index) {
         this.stonecutter.setSelectedRecipe(index);
-        ModNetwork.sendSelectStonecutterRecipe(index);
+        ModNetwork.sendSelectStationRecipe(index);
     }
 
     @Override

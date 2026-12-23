@@ -1,6 +1,7 @@
 package com.marrybye.villagertradesbackport;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.Item;
 import net.minecraft.world.World;
@@ -11,22 +12,53 @@ import com.marrybye.mbui.api.MbUiRegistry;
 import com.marrybye.villagertradesbackport.client.ClientGuiEventHandler;
 import com.marrybye.villagertradesbackport.client.VillagerConfigProvider;
 import com.marrybye.villagertradesbackport.client.gui.GuiGrindstone;
+import com.marrybye.villagertradesbackport.client.gui.GuiLoom;
+import com.marrybye.villagertradesbackport.client.renderer.BellBlockRenderer;
+import com.marrybye.villagertradesbackport.client.renderer.GlowRenderer;
+import com.marrybye.villagertradesbackport.client.renderer.ItemRenderCrossbow;
 import com.marrybye.villagertradesbackport.client.renderer.ItemRenderGrindstone;
 import com.marrybye.villagertradesbackport.client.renderer.ItemRenderLectern;
+import com.marrybye.villagertradesbackport.client.renderer.TileEntityBellRenderer;
 import com.marrybye.villagertradesbackport.client.renderer.TileEntityGrindstoneRenderer;
 import com.marrybye.villagertradesbackport.client.renderer.TileEntityLecternRenderer;
+import com.marrybye.villagertradesbackport.client.renderer.TotemAnimation;
+import com.marrybye.villagertradesbackport.client.renderer.banner.ItemRenderBanner;
+import com.marrybye.villagertradesbackport.client.renderer.banner.TileEntityBannerRenderer;
+import com.marrybye.villagertradesbackport.client.renderer.illager.RenderEvokerFangs;
+import com.marrybye.villagertradesbackport.client.renderer.illager.RenderIllager;
+import com.marrybye.villagertradesbackport.client.renderer.illager.RenderRavager;
+import com.marrybye.villagertradesbackport.client.renderer.illager.RenderVex;
+import com.marrybye.villagertradesbackport.common.banner.ModBanners;
+import com.marrybye.villagertradesbackport.common.banner.TileEntityBanner;
+import com.marrybye.villagertradesbackport.common.block.BlockBell;
 import com.marrybye.villagertradesbackport.common.block.ModBlocks;
+import com.marrybye.villagertradesbackport.common.block.TileEntityBell;
 import com.marrybye.villagertradesbackport.common.block.TileEntityGrindstone;
 import com.marrybye.villagertradesbackport.common.block.TileEntityLectern;
 import com.marrybye.villagertradesbackport.common.container.ContainerVillager;
+import com.marrybye.villagertradesbackport.common.entity.EntityEvoker;
+import com.marrybye.villagertradesbackport.common.entity.EntityEvokerFangs;
+import com.marrybye.villagertradesbackport.common.entity.EntityPillager;
+import com.marrybye.villagertradesbackport.common.entity.EntityRavager;
+import com.marrybye.villagertradesbackport.common.entity.EntityVex;
+import com.marrybye.villagertradesbackport.common.entity.EntityVindicator;
 import com.marrybye.villagertradesbackport.common.inventory.ModGuiHandler;
+import com.marrybye.villagertradesbackport.common.item.ItemCrossbow;
+import com.marrybye.villagertradesbackport.common.item.ModItems;
+import com.marrybye.villagertradesbackport.common.network.PacketGlow;
 import com.marrybye.villagertradesbackport.common.network.PacketSyncTradeState;
+import com.marrybye.villagertradesbackport.common.network.PacketTotemUsed;
 
 import cpw.mods.fml.client.registry.ClientRegistry;
+import cpw.mods.fml.client.registry.RenderingRegistry;
+import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.event.FMLInitializationEvent;
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
 
 public class ClientProxy extends CommonProxy {
+
+    private final TotemAnimation totemAnimation = new TotemAnimation();
+    private final GlowRenderer glowRenderer = new GlowRenderer();
 
     @Override
     public void preInit(FMLPreInitializationEvent event) {
@@ -40,6 +72,8 @@ public class ClientProxy extends CommonProxy {
         MinecraftForge.EVENT_BUS.register(new ClientGuiEventHandler());
         MinecraftForge.EVENT_BUS.register(new com.marrybye.villagertradesbackport.client.gui.GuiRaidBarOverlay());
         MinecraftForge.EVENT_BUS.register(new com.marrybye.villagertradesbackport.client.gui.GuiPotionOverlay());
+
+        this.registerIllagerRenderers();
 
         // Register Lectern TESR and 3D item renderer only when the block is enabled.
         if (ModBlocks.lectern != null) {
@@ -59,6 +93,13 @@ public class ClientProxy extends CommonProxy {
             if (grindstoneItem != null) {
                 MinecraftForgeClient.registerItemRenderer(grindstoneItem, new ItemRenderGrindstone(grindstoneRenderer));
             }
+        }
+
+        MinecraftForge.EVENT_BUS.register(this.glowRenderer);
+        if (ModBlocks.bell != null) {
+            BlockBell.renderId = RenderingRegistry.getNextAvailableRenderId();
+            RenderingRegistry.registerBlockHandler(new BellBlockRenderer());
+            ClientRegistry.bindTileEntitySpecialRenderer(TileEntityBell.class, new TileEntityBellRenderer());
         }
 
         // Composter and stonecutter use 26.4 cuboid models rendered by simple block render handlers.
@@ -85,6 +126,48 @@ public class ClientProxy extends CommonProxy {
                     stonecutterItem,
                     new com.marrybye.villagertradesbackport.client.renderer.ItemRenderStonecutter());
             }
+        }
+    }
+
+    /** Renderers of the illagers, the banner, the crossbow and the totem animation. */
+    private void registerIllagerRenderers() {
+        RenderingRegistry.registerEntityRenderingHandler(EntityPillager.class, new RenderIllager("pillager"));
+        RenderingRegistry.registerEntityRenderingHandler(EntityVindicator.class, new RenderIllager("vindicator"));
+        RenderingRegistry.registerEntityRenderingHandler(EntityEvoker.class, new RenderIllager("evoker"));
+        RenderingRegistry.registerEntityRenderingHandler(EntityVex.class, new RenderVex());
+        RenderingRegistry.registerEntityRenderingHandler(EntityRavager.class, new RenderRavager());
+        RenderingRegistry.registerEntityRenderingHandler(EntityEvokerFangs.class, new RenderEvokerFangs());
+        if (ModBanners.ownBlock != null) {
+            ClientRegistry.bindTileEntitySpecialRenderer(TileEntityBanner.class, new TileEntityBannerRenderer());
+            MinecraftForgeClient.registerItemRenderer(ModBanners.getItem(), new ItemRenderBanner());
+        }
+        if (ModItems.getCrossbow() instanceof ItemCrossbow) {
+            ItemRenderCrossbow crossbowRenderer = new ItemRenderCrossbow();
+            MinecraftForgeClient.registerItemRenderer(ModItems.getCrossbow(), crossbowRenderer);
+            FMLCommonHandler.instance()
+                .bus()
+                .register(crossbowRenderer);
+        }
+        MinecraftForge.EVENT_BUS.register(this.totemAnimation);
+        FMLCommonHandler.instance()
+            .bus()
+            .register(this.totemAnimation);
+    }
+
+    @Override
+    public void handleTotemUsed(PacketTotemUsed message) {
+        World world = Minecraft.getMinecraft().theWorld;
+        Entity entity = world != null ? world.getEntityByID(message.getEntityId()) : null;
+        if (entity != null && message.getTotem() != null) {
+            this.totemAnimation.start(entity, message.getTotem());
+        }
+    }
+
+    @Override
+    public void handleGlow(PacketGlow message) {
+        World world = Minecraft.getMinecraft().theWorld;
+        if (world != null) {
+            this.glowRenderer.add(world, message.getEntityIds(), message.getTicks());
         }
     }
 
@@ -159,15 +242,7 @@ public class ClientProxy extends CommonProxy {
                 "container.villagertradesbackport.cartography_table");
         }
         if (id == ModGuiHandler.GUI_LOOM) {
-            return new com.marrybye.villagertradesbackport.client.gui.GuiStationContainer(
-                new com.marrybye.villagertradesbackport.common.container.ContainerLoom(
-                    player.inventory,
-                    world,
-                    x,
-                    y,
-                    z),
-                new net.minecraft.util.ResourceLocation("villagertradesbackport", "textures/gui/container/loom.png"),
-                "container.villagertradesbackport.loom");
+            return new GuiLoom(player.inventory, world, x, y, z);
         }
         if (id == ModGuiHandler.GUI_SMITHING_TABLE) {
             return new com.marrybye.villagertradesbackport.client.gui.GuiStationContainer(

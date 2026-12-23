@@ -15,13 +15,13 @@ import net.minecraft.network.play.server.S3FPacketCustomPayload;
 import net.minecraft.village.MerchantRecipe;
 import net.minecraft.village.MerchantRecipeList;
 import net.minecraft.world.World;
-import net.minecraftforge.oredict.OreDictionary;
 
 import com.marrybye.villagertradesbackport.common.compat.VillageNamesCompat;
 import com.marrybye.villagertradesbackport.common.data.VillagerDataIEEP;
 import com.marrybye.villagertradesbackport.common.network.ModNetwork;
 import com.marrybye.villagertradesbackport.common.network.PacketSyncTradeState;
 import com.marrybye.villagertradesbackport.common.trade.ITradeOffer;
+import com.marrybye.villagertradesbackport.common.trade.TradeItemMatcher;
 import com.marrybye.villagertradesbackport.common.trade.VillagerProfession;
 import com.marrybye.villagertradesbackport.common.trade.VillagerTradeManager;
 import com.marrybye.villagertradesbackport.mixins.AccessorMerchantRecipe;
@@ -44,7 +44,6 @@ public class ContainerVillager extends ContainerMerchant {
     private int[] lastTrMaxUses;
     private int[] lastTrBaseCosts;
     private int[] lastTrAdjustedCosts;
-    private boolean[] lastTrDisabled;
     private int lastSentXp = -1;
     private int lastSentLevel = -1;
     private int lastSentMinXp = -1;
@@ -344,7 +343,7 @@ public class ContainerVillager extends ContainerMerchant {
         for (int i = 3; i <= 38; ++i) {
             Slot slot = (Slot) this.inventorySlots.get(i);
             ItemStack stack = slot.getStack();
-            if (stack != null && stack.stackSize > 0 && matchesTradeItem(requiredStack, stack)) {
+            if (stack != null && stack.stackSize > 0 && TradeItemMatcher.matches(requiredStack, stack)) {
                 count += stack.stackSize;
             }
         }
@@ -367,14 +366,16 @@ public class ContainerVillager extends ContainerMerchant {
         int maxStack = Math.min(64, requiredStack.getMaxStackSize());
         int targetCount = Math.min(requestedCount, maxStack);
         ItemStack merchantStack = this.merchantInventory.getStackInSlot(merchantSlot);
-        if (merchantStack != null && !matchesTradeItem(requiredStack, merchantStack)) {
+        if (merchantStack != null && !TradeItemMatcher.matches(requiredStack, merchantStack)) {
             return;
         }
         int currentCount = merchantStack != null ? merchantStack.stackSize : 0;
         for (int i = 3; i <= 38 && currentCount < targetCount; ++i) {
             Slot slot = (Slot) this.inventorySlots.get(i);
             ItemStack itemStack = slot.getStack();
-            if (itemStack == null || itemStack.stackSize <= 0 || !matchesTradeItem(requiredStack, itemStack)) {
+            if (itemStack == null || itemStack.stackSize <= 0
+                || !TradeItemMatcher.matches(requiredStack, itemStack)
+                || (merchantStack != null && !canMerge(merchantStack, itemStack))) {
                 continue;
             }
             int move = Math.min(Math.min(targetCount - currentCount, maxStack - currentCount), itemStack.stackSize);
@@ -418,12 +419,10 @@ public class ContainerVillager extends ContainerMerchant {
         int[] baseCosts = new int[size];
         int[] adjustedCosts = new int[size];
         int[] villagerXps = new int[size];
-        boolean[] disabled = new boolean[size];
         for (int i = 0; i < size; ++i) {
             MerchantRecipe recipe = (MerchantRecipe) recipes.get(i);
             uses[i] = ((AccessorMerchantRecipe) recipe).getToolUses();
             maxUses[i] = ((AccessorMerchantRecipe) recipe).getMaxTradeUses();
-            disabled[i] = recipe.isRecipeDisabled();
             if (recipe instanceof ITradeOffer) {
                 ITradeOffer offer = (ITradeOffer) recipe;
                 baseCosts[i] = offer.getBaseCostCount();
@@ -457,7 +456,6 @@ public class ContainerVillager extends ContainerMerchant {
             this.lastTrMaxUses = maxUses;
             this.lastTrBaseCosts = baseCosts;
             this.lastTrAdjustedCosts = adjustedCosts;
-            this.lastTrDisabled = disabled;
         }
         boolean stateChanged = tradeListChanged || this.lastSentXp != this.villagerXp
             || this.lastSentLevel != this.villagerLevel
@@ -595,17 +593,9 @@ public class ContainerVillager extends ContainerMerchant {
         return this.merchant.getCustomer() == player;
     }
 
-    private static boolean matchesTradeItem(ItemStack requiredStack, ItemStack inventoryStack) {
-        if (requiredStack == null || inventoryStack == null) {
-            return false;
-        }
-        if (requiredStack.getItem() != inventoryStack.getItem()) {
-            return false;
-        }
-        if (requiredStack.getItemDamage() != OreDictionary.WILDCARD_VALUE
-            && requiredStack.getItemDamage() != inventoryStack.getItemDamage()) {
-            return false;
-        }
-        return ItemStack.areItemStackTagsEqual(requiredStack, inventoryStack);
+    /** Stacks with different damage or NBT must never be merged, otherwise one of them would be lost. */
+    private static boolean canMerge(ItemStack target, ItemStack source) {
+        return target.getItem() == source.getItem() && target.getItemDamage() == source.getItemDamage()
+            && ItemStack.areItemStackTagsEqual(target, source);
     }
 }

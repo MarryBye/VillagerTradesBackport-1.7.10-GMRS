@@ -1,59 +1,63 @@
 package com.marrybye.villagertradesbackport.common.raid;
 
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
-import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 import java.util.UUID;
 
-import net.minecraft.block.Block;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityCreature;
 import net.minecraft.entity.EntityLivingBase;
-import net.minecraft.entity.monster.EntitySkeleton;
-import net.minecraft.entity.passive.EntityVillager;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.init.Blocks;
-import net.minecraft.init.Items;
-import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
-import net.minecraft.potion.Potion;
-import net.minecraft.potion.PotionEffect;
-import net.minecraft.util.AxisAlignedBB;
+import net.minecraft.network.play.server.S29PacketSoundEffect;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.MathHelper;
-import net.minecraft.village.Village;
 import net.minecraft.world.EnumDifficulty;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldSavedData;
 
 import com.marrybye.villagertradesbackport.Config;
 import com.marrybye.villagertradesbackport.VillagerTradesBackport;
-import com.marrybye.villagertradesbackport.common.compat.ModCompatItems;
-import com.marrybye.villagertradesbackport.common.data.VillagerDataIEEP;
+import com.marrybye.villagertradesbackport.common.entity.EntityEvoker;
+import com.marrybye.villagertradesbackport.common.entity.EntityPillager;
+import com.marrybye.villagertradesbackport.common.entity.EntityRaider;
+import com.marrybye.villagertradesbackport.common.entity.EntityVindicator;
+import com.marrybye.villagertradesbackport.common.entity.RaiderData;
 import com.marrybye.villagertradesbackport.common.network.ModNetwork;
 import com.marrybye.villagertradesbackport.common.network.PacketSyncRaidBar;
 import com.marrybye.villagertradesbackport.common.potion.ModPotions;
-import com.marrybye.villagertradesbackport.common.trade.VillagerTradeManager;
 
 /**
- * Per-dimension persistent raid manager. Handles Bad Omen village triggers, wave spawning from the configurable
- * enemy pool, raider tracking, victory/defeat, Hero of the Village rewards and the raid bar broadcast.
+ * All raids of one dimension, port of 26.4 Raids and Raid. Raids are saved and freeze while the village is unloaded.
  */
 public class RaidManager extends WorldSavedData {
 
     private static final String DATA_PREFIX = "vtb_raids_";
     private static final int CELEBRATION_TICKS = 600;
     private static final int POST_RAID_TICKS = 40;
-    private static final int WAVE_COOLDOWN = 300;
+    private static final long RAID_TIMEOUT = 48000L;
+    /** A raid belongs to everyone within this distance of its center. */
+    private static final double RAID_RADIUS_SQ = 96.0D * 96.0D;
+    /** Raiders farther away than this leave the raid. */
+    private static final double MAX_RAIDER_DISTANCE_SQ = 12544.0D;
+    private static final int VILLAGE_RADIUS = 64;
+    private static final int MISSED_CHECKS_LIMIT = 30;
+    private static final int LOW_RAIDER_COUNT = 2;
 
     private final Map<Integer, Raid> raids = new HashMap<Integer, Raid>();
     private int nextId = 1;
-    private transient int broadcastCounter;
-    private transient boolean hadVisibleBar;
+    /** Players that currently see a raid bar. */
+    private final Set<UUID> barViewers = new HashSet<UUID>();
+    final PatrolSpawner patrolSpawner = new PatrolSpawner();
 
     public RaidManager(String name) {
         super(name);
@@ -73,130 +77,130 @@ public class RaidManager extends WorldSavedData {
         return (RaidManager) data;
     }
 
-    public List<Raid> getRaids() {
-        return new ArrayList<Raid>(this.raids.values());
+    public Collection<Raid> getRaids() {
+        return Collections.unmodifiableCollection(this.raids.values());
+    }
+
+    public Raid getRaid(int id) {
+        return this.raids.get(id);
+    }
+
+    /** The nearest running raid whose area contains the position. */
+    public Raid getRaidAt(double x, double z) {
+        Raid nearest = null;
+        double best = RAID_RADIUS_SQ;
+        for (Raid raid : this.raids.values()) {
+            double distance = raid.getDistanceSq(x, z);
+            if (raid.isOngoing() && distance < best) {
+                best = distance;
+                nearest = raid;
+            }
+        }
+        return nearest;
     }
 
     public void tick(World world) {
-        if (world == null || world.isRemote) {
-            return;
-        }
-        if (!Config.enableRaids) {
-            if (!this.raids.isEmpty()) {
-                this.raids.clear();
-                this.sendHidden(world);
-                this.markDirty();
-            }
-            return;
-        }
-        if (this.raids.isEmpty()) {
-            if (this.hadVisibleBar) {
-                this.sendHidden(world);
-                this.hadVisibleBar = false;
-            }
-            return;
-        }
-        Iterator<Map.Entry<Integer, Raid>> iterator = this.raids.entrySet()
-            .iterator();
-        boolean changed = false;
-        while (iterator.hasNext()) {
-            Raid raid = iterator.next()
-                .getValue();
-            boolean keep = this.tickRaid(world, raid);
-            if (!keep) {
-                iterator.remove();
-                changed = true;
-            }
-        }
-        if (changed || ++this.broadcastCounter % 10 == 0) {
-            this.broadcastPrimary(world);
-            if (changed) {
-                this.markDirty();
-            }
-        }
-        if (this.broadcastCounter % 10 == 0) {
+        this.patrolSpawner.tick(world);
+        if (!Config.enableRaids && !this.raids.isEmpty()) {
+            this.raids.clear();
             this.markDirty();
+        }
+        Iterator<Raid> iterator = this.raids.values()
+            .iterator();
+        while (iterator.hasNext()) {
+            Raid raid = iterator.next();
+            if (this.tickRaid(world, raid)) {
+                this.markDirty();
+            }
+            if (raid.status == Raid.Status.STOPPED) {
+                iterator.remove();
+                VillagerTradesBackport.debug("Raid {} removed", raid.id);
+            }
+        }
+        if (world.getTotalWorldTime() % 10L == 0L && (!this.raids.isEmpty() || !this.barViewers.isEmpty())) {
+            this.syncBars(world);
         }
     }
 
+    /** @return whether the raid changed and has to be saved */
     private boolean tickRaid(World world, Raid raid) {
-        if (raid.isStopped()) {
-            return false;
-        }
         if (raid.isOver()) {
-            raid.celebrationTicks++;
-            if (raid.celebrationTicks >= CELEBRATION_TICKS) {
-                return false;
+            if (++raid.celebrationTicks >= CELEBRATION_TICKS) {
+                raid.status = Raid.Status.STOPPED;
             }
             return true;
         }
         if (world.difficultySetting == EnumDifficulty.PEACEFUL) {
             raid.status = Raid.Status.STOPPED;
-            return false;
-        }
-        if (!world.blockExists(raid.centerX, raid.centerY, raid.centerZ)) {
             return true;
         }
-        raid.ticksActive++;
-        if (raid.ticksActive >= 48000L) {
+        // Mobs stand still while nobody is in the dimension, so the raid waits as well.
+        raid.active = !world.playerEntities.isEmpty() && world.blockExists(raid.centerX, 64, raid.centerZ);
+        if (!raid.active) {
+            return false;
+        }
+        if (++raid.ticksActive >= RAID_TIMEOUT) {
             raid.status = Raid.Status.STOPPED;
-            return false;
-        }
-        int alive = this.countAliveRaiders(world, raid);
-        if (raid.ticksActive % 20L == 0L && raid.groupsSpawned > 0) {
-            if (!this.hasVillagersNear(world, raid.centerX, raid.centerY, raid.centerZ, 64.0D)) {
-                this.markLoss(world, raid);
-                return true;
-            }
-        }
-        if (raid.waveActive && alive == 0) {
-            raid.waveActive = false;
-            if (raid.groupsSpawned < raid.totalWaves) {
-                raid.raidCooldownTicks = WAVE_COOLDOWN;
-            }
-            this.broadcastPrimary(world);
-        }
-        if (raid.raidCooldownTicks > 0) {
-            raid.raidCooldownTicks--;
-            if (raid.raidCooldownTicks > 0) {
-                return true;
-            }
-        }
-        if (!raid.waveActive && alive == 0 && raid.hasMoreWaves()) {
-            if (raid.spawnFailures > 40) {
-                raid.status = Raid.Status.STOPPED;
-                return false;
-            }
-            if (this.spawnWave(world, raid)) {
-                raid.spawnFailures = 0;
-            } else {
-                raid.spawnFailures++;
-            }
-            this.broadcastPrimary(world);
             return true;
         }
-        if (!raid.waveActive && alive == 0 && !raid.hasMoreWaves()) {
-            raid.postRaidTicks++;
-            if (raid.postRaidTicks >= POST_RAID_TICKS) {
-                this.markVictory(world, raid);
+        if (raid.ticksActive % 20L == 0L) {
+            this.updateMembers(world, raid);
+            if (this.isVillageDestroyed(world, raid)) {
+                raid.status = raid.groupsSpawned > 0 ? Raid.Status.LOSS : Raid.Status.STOPPED;
+                VillagerTradesBackport.debug("Raid {} found no villagers left", raid.id);
+                return true;
+            }
+        }
+        if (raid.members.isEmpty() && raid.hasMoreWaves()) {
+            if (raid.cooldownTicks <= 0) {
+                if (raid.groupsSpawned > 0) {
+                    raid.cooldownTicks = Raid.WAVE_COOLDOWN;
+                    return true;
+                }
+            } else {
+                if (raid.nextSpawnPos == null && raid.cooldownTicks % 5 == 0) {
+                    raid.nextSpawnPos = this.findSpawnPos(world, raid, 8);
+                }
+                raid.cooldownTicks--;
+            }
+        }
+        if (raid.shouldSpawnGroup()) {
+            int[] pos = raid.nextSpawnPos;
+            for (int attempt = 0; pos == null && attempt <= 5; ++attempt) {
+                pos = this.findSpawnPos(world, raid, 20);
+            }
+            if (pos == null) {
+                raid.status = Raid.Status.STOPPED;
+                VillagerTradesBackport.debug("Raid {} found no place for its next wave", raid.id);
+                return true;
+            }
+            this.spawnWave(world, raid, pos);
+            this.playHorn(world, raid, pos);
+        }
+        if (raid.groupsSpawned > 0 && !raid.hasMoreWaves() && raid.members.isEmpty()) {
+            if (raid.postRaidTicks++ >= POST_RAID_TICKS) {
+                this.finishVictory(world, raid);
             }
         }
         return true;
     }
 
-    private void markLoss(World world, Raid raid) {
-        raid.status = Raid.Status.LOSS;
-        raid.celebrationTicks = 0;
-        this.broadcastPrimary(world);
-        VillagerTradesBackport.debug("Raid {} in dimension {} lost", raid.id, world.provider.dimensionId);
+    /** Villagers in unloaded chunks may still live, so an incomplete area never counts as destroyed. */
+    private boolean isVillageDestroyed(World world, Raid raid) {
+        return world.checkChunksExist(
+            raid.centerX - VILLAGE_RADIUS,
+            0,
+            raid.centerZ - VILLAGE_RADIUS,
+            raid.centerX + VILLAGE_RADIUS,
+            255,
+            raid.centerZ + VILLAGE_RADIUS)
+            && !VillageLocator.hasVillagers(world, raid.centerX, raid.centerY, raid.centerZ, VILLAGE_RADIUS);
     }
 
-    private void markVictory(World world, Raid raid) {
+    private void finishVictory(World world, Raid raid) {
         raid.status = Raid.Status.VICTORY;
-        raid.celebrationTicks = 0;
-        raid.heroesOfTheVillage.addAll(this.collectNearbyPlayers(world, raid, 64.0D));
-        for (UUID heroId : raid.heroesOfTheVillage) {
-            EntityPlayer player = this.findPlayer(world, heroId);
+        for (UUID hero : raid.heroes) {
+            EntityPlayer player = world.func_152378_a(hero);
             if (player != null && player.isEntityAlive()) {
                 ModPotions.applyHeroOfTheVillage(player, raid.omenLevel);
             }
@@ -208,404 +212,274 @@ public class RaidManager extends WorldSavedData {
             "fireworks.twinkle",
             1.0F,
             1.0F);
-        world.playSoundEffect(
-            raid.centerX + 0.5D,
-            raid.centerY + 0.5D,
-            raid.centerZ + 0.5D,
-            "random.levelup",
-            1.0F,
-            1.0F);
-        this.broadcastPrimary(world);
-        VillagerTradesBackport.debug(
-            "Raid {} in dimension {} won by {} heroes",
-            raid.id,
-            world.provider.dimensionId,
-            raid.heroesOfTheVillage.size());
+        VillagerTradesBackport.debug("Raid {} won by {} heroes", raid.id, raid.heroes.size());
     }
 
-    private boolean spawnWave(World world, Raid raid) {
-        int[] spawn = this.findSpawnPos(world, raid);
-        if (spawn == null) {
-            return false;
+    /** Refreshes the known state of loaded raiders and drops those that are gone. */
+    private void updateMembers(World world, Raid raid) {
+        if (raid.members.isEmpty()) {
+            return;
         }
-        List<String> pool = RaidWaveConfig.getEnemyPool();
-        Random random = world.rand;
-        int count = Math.max(1, Config.raidEnemiesPerWave);
-        int spawned = 0;
-        raid.waveTotal = 0;
-        for (int i = 0; i < count; ++i) {
-            String key = pool.get(random.nextInt(pool.size()));
-            Entity entity = RaidWaveConfig.createRaider(world, key, i);
-            if (!(entity instanceof EntityLivingBase)) {
+        Set<UUID> missing = new HashSet<UUID>(raid.members.keySet());
+        for (Object loaded : world.loadedEntityList) {
+            if (!(loaded instanceof EntityLivingBase)) {
                 continue;
             }
-            EntityLivingBase raider = (EntityLivingBase) entity;
-            double offsetX = (random.nextDouble() - 0.5D) * 4.0D;
-            double offsetZ = (random.nextDouble() - 0.5D) * 4.0D;
-            raider.setPosition(spawn[0] + 0.5D + offsetX, spawn[1] + 0.5D, spawn[2] + 0.5D + offsetZ);
-            boolean leader = (i == 0);
-            this.equipRaider(raider, raid, leader, random);
-            int amplifier = Math.min(2, (raid.groupsSpawned / 2) + (raid.omenLevel - 1) / 2);
-            raider.addPotionEffect(new PotionEffect(Potion.moveSpeed.id, 12000, Math.min(1, amplifier)));
-            raider.addPotionEffect(new PotionEffect(Potion.resistance.id, 12000, Math.min(1, amplifier / 2)));
-            if (leader) {
-                if (raider instanceof net.minecraft.entity.EntityLiving) {
-                    ((net.minecraft.entity.EntityLiving) raider).setCustomNameTag("Raid Captain");
-                }
-                raider.getEntityData()
-                    .setBoolean("VTB_RaidCaptain", true);
+            EntityLivingBase entity = (EntityLivingBase) loaded;
+            Raid.Member member = raid.members.get(entity.getUniqueID());
+            if (member == null) {
+                continue;
             }
-            raider.getEntityData()
-                .setBoolean("VTB_RaidRaider", true);
-            if (world.spawnEntityInWorld(raider)) {
-                raid.raiders.add(raider.getUniqueID());
-                raid.waveTotal++;
-                spawned++;
-            }
-        }
-        if (spawned > 0) {
-            raid.groupsSpawned++;
-            raid.waveActive = true;
-            raid.raidCooldownTicks = 0;
-            raid.postRaidTicks = 0;
-            world.playSoundEffect(spawn[0] + 0.5D, spawn[1] + 0.5D, spawn[2] + 0.5D, "random.explode", 0.6F, 0.8F);
-            VillagerTradesBackport.debug(
-                "Raid {} spawned wave {}/{} with {} raiders",
-                raid.id,
-                raid.groupsSpawned,
-                raid.totalWaves,
-                spawned);
-            return true;
-        }
-        return false;
-    }
-
-    private void equipRaider(EntityLivingBase raider, Raid raid, boolean leader, Random random) {
-        ItemStack weapon;
-        if (raider instanceof EntitySkeleton) {
-            weapon = new ItemStack(Items.bow);
-        } else if (leader) {
-            ItemStack banner = ModCompatItems.getBanner(1, 14);
-            weapon = banner != null ? banner : new ItemStack(Items.iron_sword);
-        } else {
-            int tier = Math.min(2, raid.groupsSpawned / 2);
-            weapon = new ItemStack(tier >= 2 ? Items.iron_sword : Items.stone_sword);
-        }
-        raider.setCurrentItemOrArmor(0, weapon);
-        int armorTier = Math.min(3, raid.groupsSpawned / 2 + (raid.omenLevel - 1) / 2);
-        if (armorTier > 0 || random.nextInt(2) == 0) {
-            ItemStack boots;
-            ItemStack leggings;
-            ItemStack chest;
-            ItemStack helmet;
-            if (armorTier >= 3) {
-                boots = new ItemStack(Items.iron_boots);
-                leggings = new ItemStack(Items.iron_leggings);
-                chest = new ItemStack(Items.iron_chestplate);
-                helmet = new ItemStack(Items.iron_helmet);
-            } else if (armorTier == 2) {
-                boots = new ItemStack(Items.chainmail_boots);
-                leggings = new ItemStack(Items.chainmail_leggings);
-                chest = new ItemStack(Items.chainmail_chestplate);
-                helmet = new ItemStack(Items.chainmail_helmet);
+            missing.remove(entity.getUniqueID());
+            if (!entity.isEntityAlive() || raid.getDistanceSq(entity.posX, entity.posZ) >= MAX_RAIDER_DISTANCE_SQ) {
+                this.removeMember(raid, entity);
             } else {
-                boots = new ItemStack(Items.leather_boots);
-                leggings = new ItemStack(Items.leather_leggings);
-                chest = new ItemStack(Items.leather_chestplate);
-                helmet = new ItemStack(Items.leather_helmet);
+                member.update(entity);
             }
-            raider.setCurrentItemOrArmor(1, boots);
-            raider.setCurrentItemOrArmor(2, leggings);
-            raider.setCurrentItemOrArmor(3, chest);
-            raider.setCurrentItemOrArmor(4, helmet);
+        }
+        for (UUID uuid : missing) {
+            Raid.Member member = raid.members.get(uuid);
+            if (world.getChunkProvider()
+                .chunkExists(member.chunkX(), member.chunkZ()) && ++member.missedChecks > MISSED_CHECKS_LIMIT) {
+                raid.members.remove(uuid);
+            }
         }
     }
 
-    private int[] findSpawnPos(World world, Raid raid) {
-        for (int attempt = 0; attempt < 16; ++attempt) {
-            double angle = world.rand.nextDouble() * Math.PI * 2.0D;
-            double radius = 20.0D + world.rand.nextDouble() * 12.0D;
-            int x = raid.centerX + (int) Math.round(Math.cos(angle) * radius);
-            int z = raid.centerZ + (int) Math.round(Math.sin(angle) * radius);
-            if (!world.blockExists(x, raid.centerY, z)) {
+    private void removeMember(Raid raid, EntityLivingBase entity) {
+        raid.members.remove(entity.getUniqueID());
+        RaiderData.leaveRaid(entity);
+    }
+
+    /** Adds a raider that is already in the world, for example a patrol that walked into the raid. */
+    public void joinRaid(Raid raid, EntityLivingBase raider, int wave) {
+        Raid.Member member = new Raid.Member(wave);
+        member.update(raider);
+        raid.members.put(raider.getUniqueID(), member);
+        raid.totalHealth += raider.getHealth();
+        RaiderData.joinRaid(raider, raid.id, wave);
+        if (RaiderData.isLeader(raider) && !raid.hasLeader(wave)) {
+            raid.setLeader(raider.getUniqueID());
+        }
+        this.markDirty();
+    }
+
+    private void spawnWave(World world, Raid raid, int[] pos) {
+        boolean bonusWave = raid.isBonusWaveNext();
+        int wave = raid.groupsSpawned + 1;
+        raid.totalHealth = 0.0F;
+        boolean leaderSet = false;
+        for (RaiderType type : RaiderType.values()) {
+            int count = this
+                .scaleCount(type.getSpawnCount(wave, raid.totalWaves, bonusWave, world.difficultySetting, world.rand));
+            int riders = 0;
+            for (int i = 0; i < count; ++i) {
+                EntityCreature raider = type.create(world);
+                boolean leader = !leaderSet && raider instanceof EntityRaider && ((EntityRaider) raider).canBeLeader();
+                this.spawnRaider(world, raid, wave, raider, pos, leader);
+                leaderSet |= leader;
+                if (type == RaiderType.RAVAGER) {
+                    EntityRaider rider = this.createRider(world, wave, riders++);
+                    if (rider != null) {
+                        this.spawnRaider(world, raid, wave, rider, pos, false);
+                        rider.mountEntity(raider);
+                    }
+                }
+            }
+        }
+        raid.nextSpawnPos = null;
+        raid.groupsSpawned++;
+        VillagerTradesBackport
+            .debug("Raid {} spawned wave {} with {} raiders", raid.id, raid.groupsSpawned, raid.members.size());
+    }
+
+    private int scaleCount(int count) {
+        return count <= 0 ? 0 : Math.max(1, Math.round(count * Config.raidSizePercent / 100.0F));
+    }
+
+    private EntityRaider createRider(World world, int wave, int index) {
+        if (wave == 5) {
+            return new EntityPillager(world);
+        }
+        if (wave >= 7) {
+            return index == 0 ? new EntityEvoker(world) : new EntityVindicator(world);
+        }
+        return null;
+    }
+
+    private void spawnRaider(World world, Raid raid, int wave, EntityCreature raider, int[] pos, boolean leader) {
+        raider.setLocationAndAngles(pos[0] + 0.5D, pos[1] + 1.0D, pos[2] + 0.5D, world.rand.nextFloat() * 360.0F, 0.0F);
+        if (raider instanceof EntityRaider) {
+            ((EntityRaider) raider).setSpawnReason(EntityRaider.SpawnReason.RAID);
+        }
+        raider.onSpawnWithEgg(null);
+        if (raider instanceof EntityRaider) {
+            ((EntityRaider) raider).applyRaidBuffs(raid, wave);
+        }
+        if (leader) {
+            RaiderData.setLeader(raider, true);
+        }
+        this.joinRaid(raid, raider, wave);
+        if (!world.spawnEntityInWorld(raider)) {
+            raid.members.remove(raider.getUniqueID());
+        }
+    }
+
+    /** 26.4 Raid.findRandomSpawnPos: closer to the village the longer the raiders search. */
+    private int[] findSpawnPos(World world, Raid raid, int tries) {
+        Random random = world.rand;
+        int secondsLeft = raid.cooldownTicks / 20;
+        float howFar = 0.22F * secondsLeft - 0.24F;
+        int scatter = MathHelper.floor_float(howFar);
+        float startAngle = random.nextFloat() * (float) Math.PI * 2.0F;
+        for (int i = 0; i < tries; ++i) {
+            float angle = startAngle + (float) Math.PI * i / 8.0F;
+            int x = raid.centerX + MathHelper.floor_float(MathHelper.cos(angle) * 32.0F * howFar)
+                + random.nextInt(3) * scatter;
+            int z = raid.centerZ + MathHelper.floor_float(MathHelper.sin(angle) * 32.0F * howFar)
+                + random.nextInt(3) * scatter;
+            if (!world.checkChunksExist(x - 10, 0, z - 10, x + 10, 255, z + 10)) {
                 continue;
             }
             int y = world.getHeightValue(x, z);
-            if (y <= 0 || y >= 254) {
+            if (y <= 0 || Math.abs(y - raid.centerY) > 96
+                || secondsLeft > 7 && VillageLocator.isVillage(world, x, y, z)
+                || !World.doesBlockHaveSolidTopSurface(world, x, y - 1, z)
+                || world.getBlock(x, y, z)
+                    .getMaterial()
+                    .isLiquid()) {
                 continue;
             }
-            Block below = world.getBlock(x, y - 1, z);
-            if (below != null && below != Blocks.air
-                && below.getMaterial()
-                    .isSolid()) {
-                return new int[] { x, y, z };
-            }
-        }
-        if (world.blockExists(raid.centerX, raid.centerY, raid.centerZ)) {
-            int y = world.getHeightValue(raid.centerX, raid.centerZ);
-            if (y > 0 && y < 254) {
-                return new int[] { raid.centerX, y, raid.centerZ };
-            }
+            return new int[] { x, y, z };
         }
         return null;
     }
 
-    private int countAliveRaiders(World world, Raid raid) {
-        if (raid.raiders.isEmpty()) {
-            return 0;
-        }
-        Map<UUID, EntityLivingBase> aliveById = new HashMap<UUID, EntityLivingBase>();
-        @SuppressWarnings("unchecked")
-        List<Entity> loaded = world.loadedEntityList;
-        for (Entity entity : loaded) {
-            if (entity instanceof EntityLivingBase && entity.isEntityAlive()) {
-                aliveById.put(entity.getUniqueID(), (EntityLivingBase) entity);
+    /** Players near the raid hear the horn from the direction of the new wave. */
+    private void playHorn(World world, Raid raid, int[] pos) {
+        for (Object loaded : world.playerEntities) {
+            if (!(loaded instanceof EntityPlayerMP)) {
+                continue;
             }
-        }
-        Iterator<UUID> iterator = raid.raiders.iterator();
-        int alive = 0;
-        while (iterator.hasNext()) {
-            UUID id = iterator.next();
-            EntityLivingBase entity = aliveById.get(id);
-            if (entity != null && entity.isEntityAlive()) {
-                alive++;
-            } else {
-                iterator.remove();
+            EntityPlayerMP player = (EntityPlayerMP) loaded;
+            double dx = pos[0] + 0.5D - player.posX;
+            double dz = pos[2] + 0.5D - player.posZ;
+            double distance = Math.max(0.01D, Math.sqrt(dx * dx + dz * dz));
+            if (distance > 64.0D && raid.getDistanceSq(player.posX, player.posZ) >= RAID_RADIUS_SQ) {
+                continue;
             }
+            player.playerNetServerHandler.sendPacket(
+                new S29PacketSoundEffect(
+                    "villagertradesbackport:event.raid.horn",
+                    player.posX + 13.0D / distance * dx,
+                    player.posY,
+                    player.posZ + 13.0D / distance * dz,
+                    64.0F,
+                    1.0F));
         }
-        return alive;
     }
 
-    private boolean hasVillagersNear(World world, double x, double y, double z, double radius) {
-        @SuppressWarnings("unchecked")
-        List<EntityVillager> villagers = world.getEntitiesWithinAABB(
-            EntityVillager.class,
-            AxisAlignedBB.getBoundingBox(x - radius, y - 32, z - radius, x + radius, y + 32, z + radius));
-        for (EntityVillager villager : villagers) {
-            if (villager.isEntityAlive()) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private List<UUID> collectNearbyPlayers(World world, Raid raid, double radius) {
-        List<UUID> ids = new ArrayList<UUID>();
-        @SuppressWarnings("unchecked")
-        List<EntityPlayer> players = world.getEntitiesWithinAABB(
-            EntityPlayer.class,
-            AxisAlignedBB.getBoundingBox(
-                raid.centerX - radius,
-                raid.centerY - 32,
-                raid.centerZ - radius,
-                raid.centerX + radius,
-                raid.centerY + 32,
-                raid.centerZ + radius));
-        for (EntityPlayer player : players) {
-            if (player.isEntityAlive()) {
-                ids.add(player.getUniqueID());
-            }
-        }
-        return ids;
-    }
-
-    private EntityPlayer findPlayer(World world, UUID id) {
-        @SuppressWarnings("unchecked")
-        List<EntityPlayer> players = world.playerEntities;
-        for (EntityPlayer player : players) {
-            if (id.equals(player.getUniqueID())) {
-                return player;
-            }
-        }
-        return null;
-    }
-
-    public boolean onRaiderKilled(World world, EntityLivingBase dead, DamageSource source) {
-        if (world == null || world.isRemote || dead == null) {
+    /** @return whether the dead entity belonged to a raid */
+    public boolean onRaiderDied(EntityLivingBase dead, DamageSource source) {
+        Raid raid = this.raids.get(RaiderData.getRaidId(dead));
+        if (raid == null || raid.members.remove(dead.getUniqueID()) == null) {
             return false;
         }
-        UUID deadId = dead.getUniqueID();
-        for (Raid raid : this.raids.values()) {
-            if (raid.isOngoing() && raid.raiders.contains(deadId)) {
-                if (source != null) {
-                    Entity killer = source.getEntity();
-                    if (killer instanceof EntityPlayer) {
-                        raid.addHero(killer.getUniqueID());
-                    }
-                }
-                this.markDirty();
-                return true;
-            }
+        Entity killer = source != null ? source.getEntity() : null;
+        if (killer instanceof EntityPlayer) {
+            raid.heroes.add(killer.getUniqueID());
         }
-        return false;
+        this.markDirty();
+        return true;
     }
 
-    /** Called periodically from the player tick handler for players with Bad Omen. */
+    /** Called periodically for players with Bad Omen: starts or strengthens a raid when they stand in a village. */
     public boolean tryTriggerRaid(EntityPlayerMP player) {
-        if (player == null || player.worldObj == null || player.worldObj.isRemote) {
-            return false;
-        }
         World world = player.worldObj;
-        if (!Config.enableRaids || world.difficultySetting == EnumDifficulty.PEACEFUL || ModPotions.badOmen == null) {
-            return false;
-        }
         int omenLevel = ModPotions.getBadOmenLevel(player);
-        if (omenLevel <= 0) {
+        if (!Config.enableRaids || omenLevel <= 0 || world.difficultySetting == EnumDifficulty.PEACEFUL) {
             return false;
         }
-        int[] center = this.findVillageCenter(player);
-        if (center == null) {
-            return false;
-        }
-        Raid existing = null;
-        for (Raid raid : this.raids.values()) {
-            if (raid.isOngoing()) {
-                double dx = raid.centerX - center[0];
-                double dz = raid.centerZ - center[2];
-                if (dx * dx + dz * dz <= 96.0D * 96.0D) {
-                    existing = raid;
-                    break;
-                }
+        Raid raid = this.getRaidAt(player.posX, player.posZ);
+        if (raid == null) {
+            int[] center = VillageLocator.findVillageCenter(
+                world,
+                MathHelper.floor_double(player.posX),
+                MathHelper.floor_double(player.posY),
+                MathHelper.floor_double(player.posZ));
+            if (center == null) {
+                return false;
             }
-        }
-        if (existing != null) {
-            existing.omenLevel = Math.min(5, existing.omenLevel + omenLevel);
-            existing.totalWaves = RaidWaveConfig.getTotalWaves(world, existing.omenLevel);
-            player.removePotionEffect(ModPotions.badOmen.id);
-            this.broadcastPrimary(world);
-            this.markDirty();
-            VillagerTradesBackport.debug("Extended raid {} to omen level {}", existing.id, existing.omenLevel);
-            return true;
-        }
-        int totalWaves = RaidWaveConfig.getTotalWaves(world, omenLevel);
-        if (totalWaves <= 0) {
+            raid = this.startRaid(world, center[0], center[1], center[2], omenLevel);
+        } else if (raid.groupsSpawned == 0 || raid.omenLevel < 5) {
+            raid.omenLevel = Math.min(5, raid.omenLevel + omenLevel);
+        } else {
+            // The raid is already at its strongest, so the omen stays for the next village.
             return false;
         }
-        Raid raid = new Raid(this.nextId++, center[0], center[1], center[2], omenLevel, totalWaves);
-        this.raids.put(raid.id, raid);
         player.removePotionEffect(ModPotions.badOmen.id);
         this.markDirty();
-        this.broadcastPrimary(world);
         VillagerTradesBackport.debug(
-            "Started raid {} at {}, {}, {} (omen={}, waves={})",
+            "Raid {} at {}, {}, {} has omen level {}",
             raid.id,
             raid.centerX,
             raid.centerY,
             raid.centerZ,
-            raid.omenLevel,
-            raid.totalWaves);
+            raid.omenLevel);
         return true;
     }
 
-    private int[] findVillageCenter(EntityPlayer player) {
-        World world = player.worldObj;
-        int px = MathHelper.floor_double(player.posX);
-        int py = MathHelper.floor_double(player.posY);
-        int pz = MathHelper.floor_double(player.posZ);
-        if (world.villageCollectionObj != null) {
-            @SuppressWarnings("unchecked")
-            List<Village> villages = world.villageCollectionObj.getVillageList();
-            for (Village village : villages) {
-                if (village != null && village.isInRange(px, py, pz)) {
-                    net.minecraft.util.ChunkCoordinates center = village.getCenter();
-                    return new int[] { center.posX, center.posY, center.posZ };
-                }
-            }
-        }
-        @SuppressWarnings("unchecked")
-        List<EntityVillager> nearby = world
-            .getEntitiesWithinAABB(EntityVillager.class, player.boundingBox.expand(32.0D, 16.0D, 32.0D));
-        double sumX = 0.0D;
-        double sumY = 0.0D;
-        double sumZ = 0.0D;
-        int jobVillagers = 0;
-        int anyVillagers = 0;
-        for (EntityVillager villager : nearby) {
-            if (!villager.isEntityAlive()) {
+    public Raid startRaid(World world, int x, int y, int z, int omenLevel) {
+        Raid raid = new Raid(this.nextId++, x, y, z, omenLevel, Raid.getWaveCount(world.difficultySetting));
+        this.raids.put(raid.id, raid);
+        this.markDirty();
+        return raid;
+    }
+
+    /** Every player near a raid sees the bar of the closest one. */
+    private void syncBars(World world) {
+        for (Object loaded : new ArrayList<Object>(world.playerEntities)) {
+            if (!(loaded instanceof EntityPlayerMP)) {
                 continue;
             }
-            anyVillagers++;
-            VillagerDataIEEP data = VillagerTradeManager.getData(villager);
-            if (data.hasJobSite()) {
-                sumX += villager.posX;
-                sumY += villager.posY;
-                sumZ += villager.posZ;
-                jobVillagers++;
-            }
-        }
-        if (jobVillagers > 0) {
-            return new int[] { MathHelper.floor_double(sumX / jobVillagers),
-                MathHelper.floor_double(sumY / jobVillagers), MathHelper.floor_double(sumZ / jobVillagers) };
-        }
-        if (anyVillagers > 0 && this.hasNearbyBed(world, px, py, pz, 24)) {
-            return new int[] { px, py, pz };
-        }
-        return null;
-    }
-
-    private boolean hasNearbyBed(World world, int x, int y, int z, int radius) {
-        for (int dx = -radius; dx <= radius; dx += 2) {
-            for (int dz = -radius; dz <= radius; dz += 2) {
-                for (int dy = -6; dy <= 6; dy += 2) {
-                    int bx = x + dx;
-                    int by = y + dy;
-                    int bz = z + dz;
-                    if (!world.blockExists(bx, by, bz)) {
-                        continue;
-                    }
-                    if (world.getBlock(bx, by, bz) == Blocks.bed) {
-                        return true;
-                    }
+            EntityPlayerMP player = (EntityPlayerMP) loaded;
+            Raid nearest = null;
+            double best = RAID_RADIUS_SQ;
+            for (Raid raid : this.raids.values()) {
+                double distance = raid.getDistanceSq(player.posX, player.posZ);
+                if (distance < best) {
+                    best = distance;
+                    nearest = raid;
                 }
             }
-        }
-        return false;
-    }
-
-    private void broadcastPrimary(World world) {
-        Raid primary = null;
-        for (Raid raid : this.raids.values()) {
-            if (!raid.isStopped()) {
-                if (primary == null || (!raid.isOver() && primary.isOver())) {
-                    primary = raid;
-                }
+            if (nearest != null) {
+                ModNetwork.sendRaidBar(player, this.createBar(nearest));
+                this.barViewers.add(player.getUniqueID());
+            } else if (this.barViewers.remove(player.getUniqueID())) {
+                ModNetwork.sendRaidBar(player, PacketSyncRaidBar.hidden());
             }
         }
-        if (primary == null) {
-            this.sendHidden(world);
-            return;
-        }
-        int alive = primary.isOngoing() ? this.countAliveRaiders(world, primary) : 0;
-        PacketSyncRaidBar packet = new PacketSyncRaidBar(
-            true,
-            primary.status.ordinal(),
-            primary.groupsSpawned,
-            primary.totalWaves,
-            primary.waveTotal,
-            alive,
-            primary.raidCooldownTicks,
-            primary.omenLevel);
-        ModNetwork.sendRaidBarToDimension(packet, world.provider.dimensionId);
-        this.hadVisibleBar = true;
     }
 
-    private void sendHidden(World world) {
-        ModNetwork.sendRaidBarToDimension(PacketSyncRaidBar.hidden(), world.provider.dimensionId);
+    private PacketSyncRaidBar createBar(Raid raid) {
+        int alive = raid.getRaidersAlive();
+        float progress = 0.0F;
+        if (raid.isOngoing()) {
+            progress = alive > 0 ? raid.getHealthFraction()
+                : (Raid.WAVE_COOLDOWN - raid.cooldownTicks) / (float) Raid.WAVE_COOLDOWN;
+        }
+        return new PacketSyncRaidBar(raid.getStatus(), progress, alive <= LOW_RAIDER_COUNT ? alive : 0);
     }
 
     @Override
     public void readFromNBT(NBTTagCompound tag) {
         this.raids.clear();
+        this.nextId = Math.max(1, tag.getInteger("NextId"));
         NBTTagList list = tag.getTagList("Raids", 10);
         for (int i = 0; i < list.tagCount(); ++i) {
             Raid raid = Raid.readFromNBT(list.getCompoundTagAt(i));
             this.raids.put(raid.id, raid);
-        }
-        this.nextId = Math.max(1, tag.getInteger("NextId"));
-        for (Raid raid : this.raids.values()) {
-            if (raid.id >= this.nextId) {
-                this.nextId = raid.id + 1;
-            }
+            this.nextId = Math.max(this.nextId, raid.id + 1);
         }
     }
 

@@ -1,13 +1,20 @@
 package com.marrybye.villagertradesbackport.common.raid;
 
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
+import net.minecraft.util.MathHelper;
+import net.minecraft.world.EnumDifficulty;
 
-/** Persistent state of one active raid. */
+import com.marrybye.villagertradesbackport.Config;
+
+/** Persistent state of one raid. */
 public class Raid {
 
     public enum Status {
@@ -17,26 +24,61 @@ public class Raid {
         STOPPED
     }
 
+    /** One living raider. The last known state is kept while its chunk is not loaded. */
+    static final class Member {
+
+        final int wave;
+        float health;
+        double x;
+        double z;
+        /** Seconds the raider was missing although the chunk it was last seen in is loaded. */
+        int missedChecks;
+
+        Member(int wave) {
+            this.wave = wave;
+        }
+
+        void update(EntityLivingBase entity) {
+            this.health = entity.getHealth();
+            this.x = entity.posX;
+            this.z = entity.posZ;
+            this.missedChecks = 0;
+        }
+
+        int chunkX() {
+            return MathHelper.floor_double(this.x) >> 4;
+        }
+
+        int chunkZ() {
+            return MathHelper.floor_double(this.z) >> 4;
+        }
+    }
+
+    static final int WAVE_COOLDOWN = 300;
+
     public final int id;
     public int centerX;
     public int centerY;
     public int centerZ;
-    public int omenLevel = 1;
-    public int totalWaves = 3;
+    public int omenLevel;
+    public int totalWaves;
     public int groupsSpawned;
-    public int raidCooldownTicks = 300;
-    public int postRaidTicks;
-    public int celebrationTicks;
-    public long ticksActive;
-    public boolean waveActive;
-    public int waveTotal;
-    public int spawnFailures;
-    public Status status = Status.ONGOING;
+    int cooldownTicks = WAVE_COOLDOWN;
+    int postRaidTicks;
+    int celebrationTicks;
+    long ticksActive;
+    /** Whether the raid center is loaded; a raid without loaded chunks is frozen. */
+    public boolean active;
+    float totalHealth;
+    Status status = Status.ONGOING;
+    transient int[] nextSpawnPos;
 
-    public final Set<UUID> raiders = new HashSet<UUID>();
-    public final Set<UUID> heroesOfTheVillage = new HashSet<UUID>();
+    final Map<UUID, Member> members = new HashMap<UUID, Member>();
+    /** Captain of each wave. */
+    private final Map<Integer, UUID> leaders = new HashMap<Integer, UUID>();
+    final Set<UUID> heroes = new HashSet<UUID>();
 
-    public Raid(int id, int centerX, int centerY, int centerZ, int omenLevel, int totalWaves) {
+    Raid(int id, int centerX, int centerY, int centerZ, int omenLevel, int totalWaves) {
         this.id = id;
         this.centerX = centerX;
         this.centerY = centerY;
@@ -45,37 +87,106 @@ public class Raid {
         this.totalWaves = Math.max(1, totalWaves);
     }
 
-    public boolean isOngoing() {
-        return this.status == Status.ONGOING;
+    public static int getWaveCount(EnumDifficulty difficulty) {
+        switch (difficulty) {
+            case EASY:
+                return Config.raidWavesEasy;
+            case NORMAL:
+                return Config.raidWavesNormal;
+            case HARD:
+                return Config.raidWavesHard;
+            default:
+                return 0;
+        }
     }
 
-    public boolean isVictory() {
-        return this.status == Status.VICTORY;
+    /** Chance that a raider gets enchanted equipment, by Bad Omen level. */
+    public float getEnchantOdds() {
+        switch (this.omenLevel) {
+            case 2:
+                return 0.1F;
+            case 3:
+                return 0.25F;
+            case 4:
+                return 0.5F;
+            case 5:
+                return 0.75F;
+            default:
+                return 0.0F;
+        }
+    }
+
+    public Status getStatus() {
+        return this.status;
+    }
+
+    public boolean isOngoing() {
+        return this.status == Status.ONGOING;
     }
 
     public boolean isLoss() {
         return this.status == Status.LOSS;
     }
 
-    public boolean isStopped() {
-        return this.status == Status.STOPPED;
-    }
-
     public boolean isOver() {
         return this.status == Status.VICTORY || this.status == Status.LOSS;
     }
 
-    public boolean hasMoreWaves() {
-        return this.groupsSpawned < this.totalWaves;
+    private boolean isFinalWave() {
+        return this.groupsSpawned == this.totalWaves;
     }
 
-    public void addHero(UUID playerId) {
-        if (playerId != null) {
-            this.heroesOfTheVillage.add(playerId);
+    private boolean hasBonusWave() {
+        return this.omenLevel > 1;
+    }
+
+    boolean isBonusWaveNext() {
+        return this.isFinalWave() && this.hasBonusWave();
+    }
+
+    boolean hasMoreWaves() {
+        return this.hasBonusWave() ? this.groupsSpawned <= this.totalWaves : !this.isFinalWave();
+    }
+
+    boolean shouldSpawnGroup() {
+        return this.cooldownTicks == 0 && this.members.isEmpty()
+            && (this.groupsSpawned < this.totalWaves || this.isBonusWaveNext());
+    }
+
+    public int getRaidersAlive() {
+        return this.members.size();
+    }
+
+    float getHealthFraction() {
+        if (this.totalHealth <= 0.0F) {
+            return 0.0F;
+        }
+        float health = 0.0F;
+        for (Member member : this.members.values()) {
+            health += member.health;
+        }
+        return Math.max(0.0F, Math.min(1.0F, health / this.totalHealth));
+    }
+
+    public boolean hasLeader(int wave) {
+        UUID leader = this.leaders.get(wave);
+        return leader != null && this.members.containsKey(leader);
+    }
+
+    public void setLeader(UUID raider) {
+        Member member = this.members.get(raider);
+        if (member != null) {
+            this.leaders.put(member.wave, raider);
         }
     }
 
-    public void writeToNBT(NBTTagCompound tag) {
+    public double getDistanceSq(double x, double z) {
+        double dx = this.centerX + 0.5D - x;
+        double dz = this.centerZ + 0.5D - z;
+        return dx * dx + dz * dz;
+    }
+
+    void writeToNBT(NBTTagCompound tag) {
         tag.setInteger("Id", this.id);
         tag.setInteger("CenterX", this.centerX);
         tag.setInteger("CenterY", this.centerY);
@@ -83,26 +194,35 @@ public class Raid {
         tag.setInteger("OmenLevel", this.omenLevel);
         tag.setInteger("TotalWaves", this.totalWaves);
         tag.setInteger("GroupsSpawned", this.groupsSpawned);
-        tag.setInteger("CooldownTicks", this.raidCooldownTicks);
+        tag.setInteger("CooldownTicks", this.cooldownTicks);
         tag.setInteger("PostRaidTicks", this.postRaidTicks);
         tag.setInteger("CelebrationTicks", this.celebrationTicks);
         tag.setLong("TicksActive", this.ticksActive);
-        tag.setBoolean("WaveActive", this.waveActive);
-        tag.setInteger("WaveTotal", this.waveTotal);
-        tag.setInteger("SpawnFailures", this.spawnFailures);
+        tag.setFloat("TotalHealth", this.totalHealth);
         tag.setString("Status", this.status.name());
-        tag.setTag("Raiders", writeUuidSet(this.raiders));
-        tag.setTag("Heroes", writeUuidSet(this.heroesOfTheVillage));
+        NBTTagList raiders = new NBTTagList();
+        for (Map.Entry<UUID, Member> entry : this.members.entrySet()) {
+            NBTTagCompound raider = writeUuid(entry.getKey());
+            Member member = entry.getValue();
+            raider.setInteger("Wave", member.wave);
+            raider.setFloat("Health", member.health);
+            raider.setDouble("X", member.x);
+            raider.setDouble("Z", member.z);
+            raider.setBoolean(
+                "Leader",
+                entry.getKey()
+                    .equals(this.leaders.get(member.wave)));
+            raiders.appendTag(raider);
+        }
+        tag.setTag("Raiders", raiders);
+        NBTTagList heroList = new NBTTagList();
+        for (UUID hero : this.heroes) {
+            heroList.appendTag(writeUuid(hero));
+        }
+        tag.setTag("Heroes", heroList);
     }
 
-    public static Raid readFromNBT(NBTTagCompound tag) {
-        Status status = Status.ONGOING;
-        try {
-            status = Status.valueOf(tag.getString("Status"));
-        } catch (IllegalArgumentException e) {
-            com.marrybye.villagertradesbackport.VillagerTradesBackport
-                .debug("Unknown raid status '{}'; treating raid as ongoing", tag.getString("Status"));
-        }
+    static Raid readFromNBT(NBTTagCompound tag) {
         Raid raid = new Raid(
             tag.getInteger("Id"),
             tag.getInteger("CenterX"),
@@ -111,35 +231,45 @@ public class Raid {
             tag.getInteger("OmenLevel"),
             tag.getInteger("TotalWaves"));
         raid.groupsSpawned = tag.getInteger("GroupsSpawned");
-        raid.raidCooldownTicks = tag.getInteger("CooldownTicks");
+        raid.cooldownTicks = tag.getInteger("CooldownTicks");
         raid.postRaidTicks = tag.getInteger("PostRaidTicks");
         raid.celebrationTicks = tag.getInteger("CelebrationTicks");
         raid.ticksActive = tag.getLong("TicksActive");
-        raid.waveActive = tag.getBoolean("WaveActive");
-        raid.waveTotal = tag.getInteger("WaveTotal");
-        raid.spawnFailures = tag.getInteger("SpawnFailures");
-        raid.status = status;
-        readUuidSet(tag.getTagList("Raiders", 10), raid.raiders);
-        readUuidSet(tag.getTagList("Heroes", 10), raid.heroesOfTheVillage);
+        raid.totalHealth = tag.getFloat("TotalHealth");
+        for (Status status : Status.values()) {
+            if (status.name()
+                .equals(tag.getString("Status"))) {
+                raid.status = status;
+            }
+        }
+        NBTTagList raiders = tag.getTagList("Raiders", 10);
+        for (int i = 0; i < raiders.tagCount(); ++i) {
+            NBTTagCompound raider = raiders.getCompoundTagAt(i);
+            Member member = new Member(raider.getInteger("Wave"));
+            member.health = raider.getFloat("Health");
+            member.x = raider.getDouble("X");
+            member.z = raider.getDouble("Z");
+            UUID uuid = readUuid(raider);
+            raid.members.put(uuid, member);
+            if (raider.getBoolean("Leader")) {
+                raid.leaders.put(member.wave, uuid);
+            }
+        }
+        NBTTagList heroList = tag.getTagList("Heroes", 10);
+        for (int i = 0; i < heroList.tagCount(); ++i) {
+            raid.heroes.add(readUuid(heroList.getCompoundTagAt(i)));
+        }
         return raid;
     }
 
-    private static NBTTagList writeUuidSet(Set<UUID> ids) {
-        NBTTagList list = new NBTTagList();
-        for (UUID id : ids) {
-            NBTTagCompound tag = new NBTTagCompound();
-            tag.setLong("Most", id.getMostSignificantBits());
-            tag.setLong("Least", id.getLeastSignificantBits());
-            list.appendTag(tag);
-        }
-        return list;
+    private static NBTTagCompound writeUuid(UUID uuid) {
+        NBTTagCompound tag = new NBTTagCompound();
+        tag.setLong("Most", uuid.getMostSignificantBits());
+        tag.setLong("Least", uuid.getLeastSignificantBits());
+        return tag;
     }
 
-    private static void readUuidSet(NBTTagList list, Set<UUID> out) {
-        out.clear();
-        for (int i = 0; i < list.tagCount(); ++i) {
-            NBTTagCompound tag = list.getCompoundTagAt(i);
-            out.add(new UUID(tag.getLong("Most"), tag.getLong("Least")));
-        }
+    private static UUID readUuid(NBTTagCompound tag) {
+        return new UUID(tag.getLong("Most"), tag.getLong("Least"));
     }
 }

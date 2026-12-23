@@ -3,7 +3,6 @@ package com.marrybye.villagertradesbackport.common.block;
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.client.renderer.texture.IIconRegister;
-import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
@@ -13,6 +12,8 @@ import net.minecraft.world.World;
 
 import com.marrybye.villagertradesbackport.VillagerTradesBackport;
 import com.marrybye.villagertradesbackport.common.inventory.ModGuiHandler;
+import com.marrybye.villagertradesbackport.common.item.ModCreativeTab;
+import com.marrybye.villagertradesbackport.common.trade.SmithingRecipes;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -34,7 +35,7 @@ public class BlockSmithingTable extends Block {
         this.setResistance(2.5F);
         this.setStepSound(soundTypeWood);
         this.setBlockName("villagertradesbackport.smithing_table");
-        this.setCreativeTab(CreativeTabs.tabDecorations);
+        this.setCreativeTab(ModCreativeTab.INSTANCE);
     }
 
     @Override
@@ -46,6 +47,10 @@ public class BlockSmithingTable extends Block {
     @Override
     public boolean onBlockActivated(World world, int x, int y, int z, EntityPlayer player, int side, float hitX,
         float hitY, float hitZ) {
+        // Without netherite there is nothing to smith, so the block stays inert like the 1.14 smithing table.
+        if (!SmithingRecipes.hasRecipes()) {
+            return false;
+        }
         if (!world.isRemote) {
             player.openGui(VillagerTradesBackport.instance, ModGuiHandler.GUI_SMITHING_TABLE, world, x, y, z);
         }

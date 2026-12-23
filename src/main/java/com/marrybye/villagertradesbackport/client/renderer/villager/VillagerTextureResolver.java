@@ -14,22 +14,41 @@ public final class VillagerTextureResolver {
     private static final ResourceLocation BASE = new ResourceLocation(
         "villagertradesbackport",
         "textures/entity/villager/villager.png");
-    private static final ResourceLocation BABY_BASE = new ResourceLocation(
-        "villagertradesbackport",
-        "textures/entity/villager/villager_baby.png");
     private static final String[] LEVEL_NAMES = new String[] { "stone", "iron", "gold", "emerald", "diamond" };
 
     private VillagerTextureResolver() {}
 
-    public static ResourceLocation getBaseTexture(boolean child) {
-        return child ? BABY_BASE : BASE;
+    public static ResourceLocation getBaseTexture() {
+        return BASE;
     }
 
-    public static ResourceLocation getBiomeTexture(VillagerBiomeType type, boolean child) {
+    /**
+     * Whether the biome outfit shows its own hat under the profession outfit. Mirrors the "hat" values of the 26.4
+     * villager texture metadata and the rule of VillagerProfessionLayer.
+     */
+    public static boolean isBiomeHatVisible(VillagerBiomeType type, VillagerProfession profession) {
+        if (profession == null) {
+            return true;
+        }
+        switch (profession) {
+            case FARMER:
+            case FISHERMAN:
+            case FLETCHER:
+            case LIBRARIAN:
+            case SHEPHERD:
+                return false;
+            case BUTCHER:
+                return type != VillagerBiomeType.DESERT && type != VillagerBiomeType.SNOW;
+            default:
+                return true;
+        }
+    }
+
+    public static ResourceLocation getBiomeTexture(VillagerBiomeType type) {
         VillagerBiomeType resolved = type != null ? type : VillagerBiomeType.PLAINS;
         return new ResourceLocation(
             "villagertradesbackport",
-            "textures/entity/villager/" + (child ? "baby/" : "type/") + resolved.getTextureName() + ".png");
+            "textures/entity/villager/type/" + resolved.getTextureName() + ".png");
     }
 
     public static ResourceLocation getProfessionTexture(VillagerProfession profession) {

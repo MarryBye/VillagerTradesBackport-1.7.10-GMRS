@@ -2,6 +2,7 @@ package com.marrybye.villagertradesbackport.common.container;
 
 import net.minecraft.block.Block;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.inventory.Container;
 import net.minecraft.inventory.IInventory;
@@ -26,6 +27,7 @@ public abstract class AbstractContainerStation extends Container {
     protected final IInventory outputSlot;
     protected final int resultSlotIndex;
     protected final int firstPlayerSlotIndex;
+    private boolean fullSyncRequested;
 
     protected AbstractContainerStation(InventoryPlayer playerInv, World world, int x, int y, int z) {
         this.playerInv = playerInv;
@@ -64,6 +66,10 @@ public abstract class AbstractContainerStation extends Container {
 
             @Override
             public void onPickupFromSlot(EntityPlayer player, ItemStack stack) {
+                // Shift-clicks finish the result before merging it and arrive here with an empty stack.
+                if (stack != null && stack.stackSize > 0) {
+                    AbstractContainerStation.this.finishResult(stack);
+                }
                 AbstractContainerStation.this.consumeInputs();
                 if (!AbstractContainerStation.this.worldObj.isRemote) {
                     AbstractContainerStation.this.playCraftSound();
@@ -109,13 +115,37 @@ public abstract class AbstractContainerStation extends Container {
         }
     }
 
+    /**
+     * Applies changes that must happen once per crafted item instead of on every preview, while the inputs are still
+     * present. Runs on both sides.
+     */
+    protected void finishResult(ItemStack stack) {}
+
+    /** Sends all slots and the cursor again after a server-only change that the client could not predict. */
+    protected void requestFullSync() {
+        this.fullSyncRequested = true;
+    }
+
+    @Override
+    public ItemStack slotClick(int slotId, int clickedButton, int mode, EntityPlayer player) {
+        ItemStack clicked = super.slotClick(slotId, clickedButton, mode, player);
+        // Only after the whole click: consuming the inputs already triggers detectAndSendChanges in between.
+        if (this.fullSyncRequested) {
+            this.fullSyncRequested = false;
+            if (player instanceof EntityPlayerMP && ((EntityPlayerMP) player).playerNetServerHandler != null) {
+                ((EntityPlayerMP) player).sendContainerToPlayer(this);
+            }
+        }
+        return clicked;
+    }
+
     protected void playCraftSound() {}
 
     protected void setResult(ItemStack result) {
         this.outputSlot.setInventorySlotContents(0, result);
     }
 
-    protected ItemStack getInput(int slot) {
+    public ItemStack getInput(int slot) {
         return this.inputSlots.getStackInSlot(slot);
     }
 
@@ -159,6 +189,8 @@ public abstract class AbstractContainerStation extends Container {
             ItemStack stack = slot.getStack();
             result = stack.copy();
             if (index == this.resultSlotIndex) {
+                this.finishResult(stack);
+                result = stack.copy();
                 if (!this.mergeItemStack(stack, this.firstPlayerSlotIndex, this.firstPlayerSlotIndex + 36, true)) {
                     return null;
                 }

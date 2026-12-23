@@ -15,7 +15,13 @@ import com.marrybye.villagertradesbackport.common.container.ContainerCartography
 @Mixin(ItemMap.class)
 public abstract class MixinItemMap {
 
-    @Inject(method = "onUpdate", at = @At("HEAD"), cancellable = true)
+    /** Locked maps stop drawing, but still register their holder so that the contents reach the client. */
+    @Inject(
+        method = "onUpdate",
+        at = @At(
+            value = "INVOKE",
+            target = "Lnet/minecraft/item/ItemMap;updateMapData(Lnet/minecraft/world/World;Lnet/minecraft/entity/Entity;Lnet/minecraft/world/storage/MapData;)V"),
+        cancellable = true)
     private void villagertrades$onUpdate(ItemStack stack, World world, Entity entity, int slot, boolean isSelected,
         CallbackInfo ci) {
         if (ContainerCartographyTable.isLockedMap(stack)) {

@@ -1,5 +1,10 @@
 package com.marrybye.villagertradesbackport.common.ai;
 
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.Map;
+import java.util.Set;
+
 import net.minecraft.block.Block;
 import net.minecraft.entity.ai.EntityAIBase;
 import net.minecraft.entity.passive.EntityVillager;
@@ -20,12 +25,15 @@ public class EntityAIClaimWorkstation extends EntityAIBase {
 
     private static final double SEARCH_RADIUS = 40.0D;
     private static final double CLAIM_DISTANCE_SQ = 6.25D;
+    private static final int UNREACHABLE_RETRY_TICKS = 2400;
 
     private final EntityVillager villager;
     private PoiEntry target;
     private int nextAttemptTick;
     private int ticksTrying;
     private int stuckTicks;
+    /** Workstations this villager failed to reach, with the tick at which it may try them again. */
+    private final Map<Long, Integer> unreachable = new HashMap<Long, Integer>();
 
     public EntityAIClaimWorkstation(EntityVillager villager) {
         this.villager = villager;
@@ -78,7 +86,8 @@ public class EntityAIClaimWorkstation extends EntityAIBase {
                 Block block = this.villager.worldObj.getBlock(jx, jy, jz);
                 int meta = this.villager.worldObj.getBlockMetadata(jx, jy, jz);
                 VillagerProfession actual = WorkstationRegistry.getProfession(block, meta);
-                if (actual == null || actual != data.getProfession()) {
+                if (actual == null || actual != data.getProfession()
+                    || !VillagerTradeManager.confirmJobSiteOwnership(this.villager)) {
                     VillagerTradeManager.handleJobSiteLost(this.villager);
                 } else {
                     this.scheduleRetry(160, 260);
@@ -105,7 +114,8 @@ public class EntityAIClaimWorkstation extends EntityAIBase {
             this.villager.posZ,
             (int) SEARCH_RADIUS,
             required,
-            this.villager.getUniqueID());
+            this.villager.getUniqueID(),
+            this.getUnreachable());
         if (entry == null) {
             poi.requestScanAround(
                 this.villager.worldObj,
@@ -134,8 +144,27 @@ public class EntityAIClaimWorkstation extends EntityAIBase {
             return;
         }
         if (!this.tryMoveToTarget()) {
-            this.scheduleRetry(40, 80);
+            this.giveUpTarget();
         }
+    }
+
+    private Set<Long> getUnreachable() {
+        Iterator<Integer> iterator = this.unreachable.values()
+            .iterator();
+        while (iterator.hasNext()) {
+            if (this.villager.ticksExisted >= iterator.next()) {
+                iterator.remove();
+            }
+        }
+        return this.unreachable.keySet();
+    }
+
+    /** Skips the current target for a while so that the next attempt picks another workstation. */
+    private void giveUpTarget() {
+        this.unreachable.put(
+            WorkstationPoiData.posKey(this.target.x, this.target.y, this.target.z),
+            this.villager.ticksExisted + UNREACHABLE_RETRY_TICKS);
+        this.target = null;
     }
 
     private boolean isWithinClaimRange() {
@@ -165,6 +194,9 @@ public class EntityAIClaimWorkstation extends EntityAIBase {
         int x = this.target.x;
         int y = this.target.y;
         int z = this.target.z;
+        if (WorkstationPath.moveCloser(this.villager, x, y, z)) {
+            return true;
+        }
         int[][] neighbours = new int[][] { { x + 1, y, z }, { x - 1, y, z }, { x, y, z + 1 }, { x, y, z - 1 },
             { x + 1, y + 1, z }, { x - 1, y + 1, z }, { x, y + 1, z + 1 }, { x, y + 1, z - 1 } };
         for (int[] pos : neighbours) {
@@ -221,11 +253,16 @@ public class EntityAIClaimWorkstation extends EntityAIBase {
             return false;
         }
         if (++this.ticksTrying > 600) {
+            this.giveUpTarget();
             return false;
         }
         if (this.villager.getNavigator()
             .noPath()) {
+            if (WorkstationPath.moveCloser(this.villager, this.target.x, this.target.y, this.target.z)) {
+                return true;
+            }
             if (++this.stuckTicks > 80) {
+                this.giveUpTarget();
                 return false;
             }
             if (this.stuckTicks % 20 == 0) {

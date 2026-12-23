@@ -54,6 +54,13 @@ public class VillagerConfigProvider implements MbConfigScreenProvider {
             false);
         builder.bool(
             general,
+            "config.villagertradesbackport.totemFromInventory",
+            "config.villagertradesbackport.totemFromInventory.tooltip",
+            () -> Config.totemFromInventory,
+            value -> Config.totemFromInventory = value,
+            false);
+        builder.bool(
+            general,
             "config.villagertradesbackport.debugLogging",
             "config.villagertradesbackport.debugLogging.tooltip",
             () -> Config.debugLogging,
@@ -165,6 +172,13 @@ public class VillagerConfigProvider implements MbConfigScreenProvider {
             "config.villagertradesbackport.block.fletching_table",
             () -> Config.enableFletchingTable,
             v -> Config.enableFletchingTable = v);
+        blockFlag(
+            builder,
+            blocks,
+            "enableBell",
+            "config.villagertradesbackport.block.bell",
+            () -> Config.enableBell,
+            v -> Config.enableBell = v);
         builder.bool(
             blocks,
             "config.villagertradesbackport.disableOwnBlocksWithEtFuturum",
@@ -237,45 +251,107 @@ public class VillagerConfigProvider implements MbConfigScreenProvider {
             true);
         builder.integer(
             raids,
-            "config.villagertradesbackport.raidWavesMin",
-            "config.villagertradesbackport.raidWavesMin.tooltip",
-            () -> Config.raidWavesMin,
-            value -> Config.raidWavesMin = value,
+            "config.villagertradesbackport.raidWavesEasy",
+            "config.villagertradesbackport.raidWavesEasy.tooltip",
+            () -> Config.raidWavesEasy,
+            value -> Config.raidWavesEasy = value,
             3,
-            3,
-            7);
-        builder.integer(
-            raids,
-            "config.villagertradesbackport.raidWavesMax",
-            "config.villagertradesbackport.raidWavesMax.tooltip",
-            () -> Config.raidWavesMax,
-            value -> Config.raidWavesMax = value,
-            7,
-            3,
-            7);
-        builder.integer(
-            raids,
-            "config.villagertradesbackport.raidEnemiesPerWave",
-            "config.villagertradesbackport.raidEnemiesPerWave.tooltip",
-            () -> Config.raidEnemiesPerWave,
-            value -> Config.raidEnemiesPerWave = value,
-            4,
             1,
-            20);
-        builder.string(
+            7);
+        builder.integer(
             raids,
-            "config.villagertradesbackport.raidEnemyPool",
-            "config.villagertradesbackport.raidEnemyPool.tooltip",
-            () -> joinCsv(Config.raidEnemyPool),
-            value -> Config.raidEnemyPool = splitCsv(value),
-            joinCsv(new String[] { "minecraft:zombie", "minecraft:skeleton", "minecraft:spider" }));
+            "config.villagertradesbackport.raidWavesNormal",
+            "config.villagertradesbackport.raidWavesNormal.tooltip",
+            () -> Config.raidWavesNormal,
+            value -> Config.raidWavesNormal = value,
+            5,
+            1,
+            7);
+        builder.integer(
+            raids,
+            "config.villagertradesbackport.raidWavesHard",
+            "config.villagertradesbackport.raidWavesHard.tooltip",
+            () -> Config.raidWavesHard,
+            value -> Config.raidWavesHard = value,
+            7,
+            1,
+            7);
+        builder.integer(
+            raids,
+            "config.villagertradesbackport.raidSizePercent",
+            "config.villagertradesbackport.raidSizePercent.tooltip",
+            () -> Config.raidSizePercent,
+            value -> Config.raidSizePercent = value,
+            100,
+            25,
+            400);
+        builder.bool(
+            raids,
+            "config.villagertradesbackport.enablePatrols",
+            "config.villagertradesbackport.enablePatrols.tooltip",
+            () -> Config.enablePatrols,
+            value -> Config.enablePatrols = value,
+            true);
+        builder.integer(
+            raids,
+            "config.villagertradesbackport.illagerBadOmenChance",
+            "config.villagertradesbackport.illagerBadOmenChance.tooltip",
+            () -> Config.illagerBadOmenChance,
+            value -> Config.illagerBadOmenChance = value,
+            10,
+            0,
+            100);
         builder.string(
             raids,
             "config.villagertradesbackport.badOmenSourceEntities",
             "config.villagertradesbackport.badOmenSourceEntities.tooltip",
             () -> joinCsv(Config.badOmenSourceEntities),
             value -> Config.badOmenSourceEntities = splitCsv(value),
-            "minecraft:zombie");
+            "");
+
+        MbConfigCategory structures = builder
+            .category("structures", "config.villagertradesbackport.category.structures", UiIcons.MAP);
+        builder.bool(
+            structures,
+            "config.villagertradesbackport.enableMansions",
+            "config.villagertradesbackport.enableMansions.tooltip",
+            () -> Config.enableMansions,
+            value -> Config.enableMansions = value,
+            true);
+        builder.integer(
+            structures,
+            "config.villagertradesbackport.mansionSpacing",
+            "config.villagertradesbackport.mansionSpacing.tooltip",
+            () -> Config.mansionSpacing,
+            value -> Config.mansionSpacing = value,
+            80,
+            30,
+            500);
+        builder.bool(
+            structures,
+            "config.villagertradesbackport.enableOutposts",
+            "config.villagertradesbackport.enableOutposts.tooltip",
+            () -> Config.enableOutposts,
+            value -> Config.enableOutposts = value,
+            true);
+        builder.integer(
+            structures,
+            "config.villagertradesbackport.outpostSpacing",
+            "config.villagertradesbackport.outpostSpacing.tooltip",
+            () -> Config.outpostSpacing,
+            value -> Config.outpostSpacing = value,
+            16,
+            12,
+            500);
+        builder.integer(
+            structures,
+            "config.villagertradesbackport.outpostPillagerLimit",
+            "config.villagertradesbackport.outpostPillagerLimit.tooltip",
+            () -> Config.outpostPillagerLimit,
+            value -> Config.outpostPillagerLimit = value,
+            10,
+            1,
+            70);
 
         MbConfigCategory potions = builder
             .category("potions", "config.villagertradesbackport.category.potions", UiIcons.NETHER_WART);
@@ -297,6 +373,27 @@ public class VillagerConfigProvider implements MbConfigScreenProvider {
             -1,
             -1,
             127);
+
+        MbConfigCategory enchantments = builder
+            .category("enchantments", "config.villagertradesbackport.category.enchantments", UiIcons.BOOK_ENCHANTED);
+        builder.integer(
+            enchantments,
+            "config.villagertradesbackport.quickChargeEnchantmentId",
+            "config.villagertradesbackport.quickChargeEnchantmentId.tooltip",
+            () -> Config.quickChargeEnchantmentId,
+            value -> Config.quickChargeEnchantmentId = value,
+            -1,
+            -1,
+            255);
+        builder.integer(
+            enchantments,
+            "config.villagertradesbackport.multishotEnchantmentId",
+            "config.villagertradesbackport.multishotEnchantmentId.tooltip",
+            () -> Config.multishotEnchantmentId,
+            value -> Config.multishotEnchantmentId = value,
+            -1,
+            -1,
+            255);
 
         builder.onSave(Config::save);
     }

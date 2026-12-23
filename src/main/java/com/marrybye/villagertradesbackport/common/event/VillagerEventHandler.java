@@ -2,21 +2,32 @@ package com.marrybye.villagertradesbackport.common.event;
 
 import java.util.UUID;
 
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.monster.EntityWitch;
 import net.minecraft.entity.passive.EntityVillager;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraftforge.event.entity.EntityEvent;
 import net.minecraftforge.event.entity.EntityJoinWorldEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.living.LivingSpawnEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.world.BlockEvent;
 
+import com.marrybye.villagertradesbackport.Config;
+import com.marrybye.villagertradesbackport.common.ai.EntityAIWitchHeal;
 import com.marrybye.villagertradesbackport.common.compat.VillageNamesCompat;
 import com.marrybye.villagertradesbackport.common.data.VillagerDataIEEP;
+import com.marrybye.villagertradesbackport.common.entity.EntityIllager;
+import com.marrybye.villagertradesbackport.common.entity.EntityRaider;
+import com.marrybye.villagertradesbackport.common.entity.RaiderData;
 import com.marrybye.villagertradesbackport.common.poi.PoiEntry;
 import com.marrybye.villagertradesbackport.common.poi.WorkstationPoiData;
+import com.marrybye.villagertradesbackport.common.potion.ModPotions;
+import com.marrybye.villagertradesbackport.common.raid.RaidManager;
 import com.marrybye.villagertradesbackport.common.trade.VillagerTradeManager;
 
+import cpw.mods.fml.common.eventhandler.Event;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
 
@@ -40,6 +51,10 @@ public class VillagerEventHandler {
             EntityVillager villager = (EntityVillager) event.entity;
             VillagerTradeManager.ensureInitialized(villager);
             VillagerTradeManager.ensureAiTasks(villager);
+        } else if (!event.world.isRemote && event.entity instanceof EntityWitch) {
+            EntityWitch witch = (EntityWitch) event.entity;
+            EntityRaider.addRaidTasks(witch, 1);
+            witch.tasks.addTask(1, new EntityAIWitchHeal(witch));
         }
     }
 
@@ -171,25 +186,38 @@ public class VillagerEventHandler {
         if (!com.marrybye.villagertradesbackport.Config.enableRaids) {
             return;
         }
+        RaidManager raids = RaidManager.get(event.entityLiving.worldObj);
+        if (raids == null || raids.onRaiderDied(event.entityLiving, event.source)) {
+            return;
+        }
         if (event.source == null || !(event.source.getEntity() instanceof EntityPlayer)) {
             return;
         }
-        EntityPlayer killer = (EntityPlayer) event.source.getEntity();
-        com.marrybye.villagertradesbackport.common.raid.RaidManager raidManager = com.marrybye.villagertradesbackport.common.raid.RaidManager
-            .get(event.entityLiving.worldObj);
-        if (raidManager != null && raidManager.onRaiderKilled(
-            event.entityLiving.worldObj,
-            (net.minecraft.entity.EntityLivingBase) event.entityLiving,
-            event.source)) {
-            return;
+        if (this.givesBadOmen(event.entityLiving, raids)) {
+            ModPotions.applyBadOmen((EntityPlayer) event.source.getEntity());
         }
-        if (event.entityLiving.getEntityData()
-            .getBoolean("VTB_RaidRaider")) {
-            return;
+    }
+
+    /** Captains always curse their killer and ordinary illagers sometimes do, but never next to a running raid. */
+    private boolean givesBadOmen(EntityLivingBase dead, RaidManager raids) {
+        if (raids.getRaidAt(dead.posX, dead.posZ) != null) {
+            return false;
         }
-        if (this
-            .matchesEntityKey(event.entityLiving, com.marrybye.villagertradesbackport.Config.badOmenSourceEntities)) {
-            com.marrybye.villagertradesbackport.common.potion.ModPotions.applyBadOmen(killer);
+        if (RaiderData.isCaptain(dead)) {
+            return true;
+        }
+        if (dead instanceof EntityIllager && dead.getRNG()
+            .nextInt(100) < Config.illagerBadOmenChance) {
+            return true;
+        }
+        return this.matchesEntityKey(dead, Config.badOmenSourceEntities);
+    }
+
+    /** Raid members stay in the world until the raid ends. */
+    @SubscribeEvent
+    public void onDespawn(LivingSpawnEvent.AllowDespawn event) {
+        if (event.entityLiving instanceof EntityWitch && RaiderData.getRaid(event.entityLiving) != null) {
+            event.setResult(Event.Result.DENY);
         }
     }
 

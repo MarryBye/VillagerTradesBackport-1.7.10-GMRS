@@ -12,14 +12,17 @@ import java.util.Set;
 import java.util.UUID;
 
 import net.minecraft.block.Block;
+import net.minecraft.entity.passive.EntityVillager;
 import net.minecraft.init.Blocks;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldSavedData;
 import net.minecraft.world.chunk.Chunk;
+import net.minecraft.world.chunk.storage.ExtendedBlockStorage;
 
 import com.marrybye.villagertradesbackport.VillagerTradesBackport;
+import com.marrybye.villagertradesbackport.common.data.VillagerDataIEEP;
 import com.marrybye.villagertradesbackport.common.trade.VillagerProfession;
 import com.marrybye.villagertradesbackport.common.trade.WorkstationRegistry;
 
@@ -31,15 +34,24 @@ import com.marrybye.villagertradesbackport.common.trade.WorkstationRegistry;
 public class WorkstationPoiData extends WorldSavedData {
 
     private static final String DATA_PREFIX = "vtb_poi_";
-    private static final int SCAN_INTERVAL = 10;
+    private static final int SCAN_INTERVAL = 2;
+    /** Scanned sections are looked at again after this time, so blocks set without a place event are still found. */
+    private static final long RESCAN_TICKS = 6000L;
+    private static final int OWNER_CHECK_INTERVAL = 600;
+    /** Loaded area around a workstation in which its owner is expected; matches the villager search radius. */
+    private static final int OWNER_CHECK_RADIUS = 48;
+    private static final int OWNER_MISSES_BEFORE_RELEASE = 3;
 
     private final Map<Long, PoiEntry> entriesByPos = new HashMap<Long, PoiEntry>();
     private final Map<Long, List<PoiEntry>> entriesByChunk = new HashMap<Long, List<PoiEntry>>();
-    private final transient Set<Long> scannedSections = new HashSet<Long>();
+    private final transient Map<Long, Long> scannedSections = new HashMap<Long, Long>();
+    private final transient Map<Long, Integer> ownerMisses = new HashMap<Long, Integer>();
     private final transient Set<Long> queuedChunks = new HashSet<Long>();
     private final transient Deque<ScanRequest> scanQueue = new ArrayDeque<ScanRequest>();
     private final transient Set<Long> pendingBlockChecks = new HashSet<Long>();
     private transient int scanCooldown;
+    private transient int ownerCheckCooldown = OWNER_CHECK_INTERVAL;
+    private transient int registryRevision = WorkstationRegistry.getRevision();
 
     public WorkstationPoiData(String name) {
         super(name);
@@ -59,7 +71,7 @@ public class WorkstationPoiData extends WorldSavedData {
         return (WorkstationPoiData) data;
     }
 
-    private static long posKey(int x, int y, int z) {
+    public static long posKey(int x, int y, int z) {
         return ((long) (x & 0x3FFFFFF) << 38) | ((long) (z & 0x3FFFFFF) << 12) | (y & 0xFFF);
     }
 
@@ -231,8 +243,29 @@ public class WorkstationPoiData extends WorldSavedData {
         return changed;
     }
 
+    /** Every workstation with an owner within the horizontal radius. */
+    public List<PoiEntry> getClaimedNear(int x, int z, int radius) {
+        List<PoiEntry> result = new ArrayList<PoiEntry>();
+        for (int cx = (x - radius) >> 4; cx <= (x + radius) >> 4; ++cx) {
+            for (int cz = (z - radius) >> 4; cz <= (z + radius) >> 4; ++cz) {
+                List<PoiEntry> list = this.entriesByChunk.get(chunkKey(cx, cz));
+                if (list == null) {
+                    continue;
+                }
+                for (PoiEntry entry : list) {
+                    int dx = entry.x - x;
+                    int dz = entry.z - z;
+                    if (entry.isClaimed() && dx * dx + dz * dz <= radius * radius) {
+                        result.add(entry);
+                    }
+                }
+            }
+        }
+        return result;
+    }
+
     public PoiEntry findNearestUnclaimed(World world, double x, double y, double z, int radius,
-        VillagerProfession required, UUID selfId) {
+        VillagerProfession required, UUID selfId, Set<Long> excluded) {
         if (world == null || world.isRemote) {
             return null;
         }
@@ -260,6 +293,9 @@ public class WorkstationPoiData extends WorldSavedData {
                         continue;
                     }
                     if (required != null && entry.profession != required) {
+                        continue;
+                    }
+                    if (excluded.contains(posKey(entry.x, entry.y, entry.z))) {
                         continue;
                     }
                     if (!world.blockExists(entry.x, entry.y, entry.z)) {
@@ -326,16 +362,21 @@ public class WorkstationPoiData extends WorldSavedData {
         if (!world.blockExists(cx << 4, ySection << 4, cz << 4)) {
             return;
         }
-        if (this.isChunkSectionFullyScanned(chunk)) {
+        if (this.isChunkFullyScanned(world, chunk)) {
             return;
         }
         this.queuedChunks.add(chunk);
         this.scanQueue.add(new ScanRequest(cx, cz, ySection));
     }
 
-    private boolean isChunkSectionFullyScanned(long chunk) {
+    private boolean isSectionScanned(World world, long chunk, int section) {
+        Long scannedAt = this.scannedSections.get((chunk << 4) | section);
+        return scannedAt != null && world.getTotalWorldTime() - scannedAt < RESCAN_TICKS;
+    }
+
+    private boolean isChunkFullyScanned(World world, long chunk) {
         for (int section = 0; section < 16; ++section) {
-            if (!this.scannedSections.contains((chunk << 4) | section)) {
+            if (!this.isSectionScanned(world, chunk, section)) {
                 return false;
             }
         }
@@ -363,6 +404,15 @@ public class WorkstationPoiData extends WorldSavedData {
                 }
             }
         }
+        if (this.registryRevision != WorkstationRegistry.getRevision()) {
+            this.registryRevision = WorkstationRegistry.getRevision();
+            this.scannedSections.clear();
+        }
+        if (--this.ownerCheckCooldown <= 0) {
+            this.ownerCheckCooldown = OWNER_CHECK_INTERVAL;
+            this.releaseStaleOwners(world);
+            this.dropExpiredScans(world);
+        }
         if (this.scanCooldown > 0) {
             --this.scanCooldown;
             return;
@@ -376,30 +426,99 @@ public class WorkstationPoiData extends WorldSavedData {
         this.scanOneSection(world, request);
     }
 
+    /**
+     * Frees workstations whose owner no longer exists. Villagers can vanish without a death event, for example through
+     * a dimension change or when another mod replaces the entity.
+     */
+    private void releaseStaleOwners(World world) {
+        Map<UUID, EntityVillager> loaded = null;
+        for (Map.Entry<Long, PoiEntry> mapEntry : this.entriesByPos.entrySet()) {
+            PoiEntry entry = mapEntry.getValue();
+            if (entry.ownerVillagerId == null) {
+                this.ownerMisses.remove(mapEntry.getKey());
+                continue;
+            }
+            if (loaded == null) {
+                loaded = new HashMap<UUID, EntityVillager>();
+                for (Object entity : world.loadedEntityList) {
+                    if (entity instanceof EntityVillager && ((EntityVillager) entity).isEntityAlive()) {
+                        loaded.put(((EntityVillager) entity).getUniqueID(), (EntityVillager) entity);
+                    }
+                }
+            }
+            EntityVillager owner = loaded.get(entry.ownerVillagerId);
+            if (owner != null) {
+                this.ownerMisses.remove(mapEntry.getKey());
+                if (!VillagerDataIEEP.get(owner)
+                    .isJobSiteAt(entry.x, entry.y, entry.z)) {
+                    this.releaseStale(entry);
+                }
+                continue;
+            }
+            if (!world.checkChunksExist(
+                entry.x - OWNER_CHECK_RADIUS,
+                entry.y,
+                entry.z - OWNER_CHECK_RADIUS,
+                entry.x + OWNER_CHECK_RADIUS,
+                entry.y,
+                entry.z + OWNER_CHECK_RADIUS)) {
+                continue;
+            }
+            Integer misses = this.ownerMisses.get(mapEntry.getKey());
+            int count = misses == null ? 1 : misses + 1;
+            if (count >= OWNER_MISSES_BEFORE_RELEASE) {
+                this.ownerMisses.remove(mapEntry.getKey());
+                this.releaseStale(entry);
+            } else {
+                this.ownerMisses.put(mapEntry.getKey(), count);
+            }
+        }
+    }
+
+    private void releaseStale(PoiEntry entry) {
+        VillagerTradesBackport.debug("Released stale workstation at {}, {}, {}", entry.x, entry.y, entry.z);
+        entry.ownerVillagerId = null;
+        this.markDirty();
+    }
+
+    private void dropExpiredScans(World world) {
+        long now = world.getTotalWorldTime();
+        Iterator<Long> iterator = this.scannedSections.values()
+            .iterator();
+        while (iterator.hasNext()) {
+            if (now - iterator.next() >= RESCAN_TICKS) {
+                iterator.remove();
+            }
+        }
+    }
+
     private void scanOneSection(World world, ScanRequest request) {
         long chunkKey = chunkKey(request.chunkX, request.chunkZ);
+        if (!world.blockExists(request.chunkX << 4, 0, request.chunkZ << 4)) {
+            return;
+        }
+        Chunk chunk = world.getChunkFromChunkCoords(request.chunkX, request.chunkZ);
+        long now = world.getTotalWorldTime();
+        ExtendedBlockStorage[] storages = chunk.getBlockStorageArray();
+        for (int section = 0; section < 16; ++section) {
+            if (chunk.isEmpty() || section >= storages.length || storages[section] == null) {
+                this.scannedSections.put((chunkKey << 4) | section, now);
+            }
+        }
         int chosen = -1;
         for (int offset = 0; offset < 16; ++offset) {
             int up = request.ySection + offset;
-            if (up < 16 && !this.scannedSections.contains((chunkKey << 4) | up)) {
+            if (up < 16 && !this.isSectionScanned(world, chunkKey, up)) {
                 chosen = up;
                 break;
             }
             int down = request.ySection - offset;
-            if (offset > 0 && down >= 0 && !this.scannedSections.contains((chunkKey << 4) | down)) {
+            if (offset > 0 && down >= 0 && !this.isSectionScanned(world, chunkKey, down)) {
                 chosen = down;
                 break;
             }
         }
         if (chosen < 0) {
-            return;
-        }
-        if (!world.blockExists(request.chunkX << 4, chosen << 4, request.chunkZ << 4)) {
-            return;
-        }
-        Chunk chunk = world.getChunkFromChunkCoords(request.chunkX, request.chunkZ);
-        if (chunk == null || chunk.isEmpty()) {
-            this.scannedSections.add((chunkKey << 4) | chosen);
             return;
         }
         int baseX = request.chunkX << 4;
@@ -422,7 +541,7 @@ public class WorkstationPoiData extends WorldSavedData {
                 }
             }
         }
-        this.scannedSections.add((chunkKey << 4) | chosen);
+        this.scannedSections.put((chunkKey << 4) | chosen, now);
         if (found > 0) {
             VillagerTradesBackport.debug(
                 "POI scan found {} workstations in chunk {},{} section {}",

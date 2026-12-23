@@ -22,11 +22,19 @@ public final class WorkstationRegistry {
     private static final Map<Block, VillagerProfession> WILDCARD_META = new HashMap<Block, VillagerProfession>();
     private static final boolean ET_FUTURUM_LOADED = Loader.isModLoaded("etfuturum");
 
+    private static int revision;
+
     private WorkstationRegistry() {}
+
+    /** Changes on every rebuild so the POI index knows that its scan results are outdated. */
+    public static int getRevision() {
+        return revision;
+    }
 
     public static void rebuild() {
         EXACT_META.clear();
         WILDCARD_META.clear();
+        ++revision;
         int registered = 0;
         for (VillagerProfession profession : VillagerProfession.values()) {
             if (!profession.isRealProfession()) {

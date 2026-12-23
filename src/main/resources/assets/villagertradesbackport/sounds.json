@@ -1,26 +1,578 @@
 {
-    "block.grindstone.use":  {
-                                 "category":  "block",
-                                 "sounds":  [
-                                                {
-                                                    "name":  "block/grindstone/grindstone1",
-                                                    "volume":  0.5
-                                                },
-                                                {
-                                                    "name":  "block/grindstone/grindstone2",
-                                                    "volume":  0.5
-                                                },
-                                                {
-                                                    "name":  "block/grindstone/grindstone3",
-                                                    "volume":  0.5
-                                                }
-                                            ]
-                             },
-    "item.book.put":  {
-                          "category":  "block",
-                          "sounds":  [
-                                         "item/book/close_put1",
-                                         "item/book/close_put2"
-                                     ]
-                      }
+    "block.bell.use": {
+        "category": "block",
+        "sounds": [
+            {
+                "name": "block/bell/bell_use01",
+                "pitch": 0.93,
+                "volume": 12
+            },
+            {
+                "name": "block/bell/bell_use01",
+                "pitch": 0.95,
+                "volume": 12
+            },
+            {
+                "name": "block/bell/bell_use01",
+                "pitch": 0.97,
+                "volume": 12
+            },
+            {
+                "name": "block/bell/bell_use02",
+                "pitch": 0.93,
+                "volume": 12
+            },
+            {
+                "name": "block/bell/bell_use02",
+                "pitch": 0.95,
+                "volume": 12
+            },
+            {
+                "name": "block/bell/bell_use02",
+                "pitch": 0.97,
+                "volume": 12
+            }
+        ]
+    },
+    "block.bell.resonate": {
+        "category": "block",
+        "sounds": [
+            "block/bell/resonate",
+            {
+                "name": "block/bell/resonate",
+                "pitch": 0.85
+            },
+            {
+                "name": "block/bell/resonate",
+                "pitch": 0.9
+            }
+        ]
+    },
+    "block.grindstone.use": {
+        "category": "block",
+        "sounds": [
+            {
+                "name": "block/grindstone/grindstone1",
+                "volume": 0.5
+            },
+            {
+                "name": "block/grindstone/grindstone2",
+                "volume": 0.5
+            },
+            {
+                "name": "block/grindstone/grindstone3",
+                "volume": 0.5
+            }
+        ]
+    },
+    "item.book.put": {
+        "category": "block",
+        "sounds": [
+            "item/book/close_put1",
+            "item/book/close_put2"
+        ]
+    },
+    "entity.evoker.ambient": {
+        "category": "hostile",
+        "sounds": [
+            "mob/evocation_illager/idle1",
+            "mob/evocation_illager/idle2",
+            "mob/evocation_illager/idle3",
+            "mob/evocation_illager/idle4"
+        ]
+    },
+    "entity.evoker.cast_spell": {
+        "category": "hostile",
+        "sounds": [
+            "mob/evocation_illager/cast1",
+            "mob/evocation_illager/cast2"
+        ]
+    },
+    "entity.evoker.celebrate": {
+        "category": "hostile",
+        "sounds": [
+            "mob/evocation_illager/celebrate",
+            "mob/evocation_illager/idle1",
+            "mob/evocation_illager/idle2"
+        ]
+    },
+    "entity.evoker.death": {
+        "category": "hostile",
+        "sounds": [
+            "mob/evocation_illager/death1",
+            "mob/evocation_illager/death2"
+        ]
+    },
+    "entity.evoker.hurt": {
+        "category": "hostile",
+        "sounds": [
+            "mob/evocation_illager/hurt1",
+            "mob/evocation_illager/hurt2"
+        ]
+    },
+    "entity.evoker.prepare_attack": {
+        "category": "hostile",
+        "sounds": [
+            "mob/evocation_illager/prepare_attack1",
+            "mob/evocation_illager/prepare_attack2"
+        ]
+    },
+    "entity.evoker.prepare_summon": {
+        "category": "hostile",
+        "sounds": [
+            "mob/evocation_illager/prepare_summon"
+        ]
+    },
+    "entity.evoker.prepare_wololo": {
+        "category": "hostile",
+        "sounds": [
+            "mob/evocation_illager/prepare_wololo"
+        ]
+    },
+    "entity.evoker_fangs.attack": {
+        "category": "hostile",
+        "sounds": [
+            "mob/evocation_illager/fangs"
+        ]
+    },
+    "entity.pillager.ambient": {
+        "category": "hostile",
+        "sounds": [
+            "mob/pillager/idle1",
+            "mob/pillager/idle2",
+            "mob/pillager/idle3",
+            "mob/pillager/idle4"
+        ]
+    },
+    "entity.pillager.celebrate": {
+        "category": "hostile",
+        "sounds": [
+            "mob/pillager/celebrate1",
+            "mob/pillager/celebrate2",
+            "mob/pillager/celebrate3",
+            "mob/pillager/celebrate4",
+            "mob/pillager/horn_celebrate"
+        ]
+    },
+    "entity.pillager.death": {
+        "category": "hostile",
+        "sounds": [
+            "mob/pillager/death1",
+            "mob/pillager/death2"
+        ]
+    },
+    "entity.pillager.hurt": {
+        "category": "hostile",
+        "sounds": [
+            "mob/pillager/hurt1",
+            "mob/pillager/hurt2",
+            "mob/pillager/hurt3"
+        ]
+    },
+    "entity.ravager.ambient": {
+        "category": "hostile",
+        "sounds": [
+            "mob/ravager/idle1",
+            "mob/ravager/idle2",
+            "mob/ravager/idle3",
+            "mob/ravager/idle4",
+            "mob/ravager/idle5",
+            "mob/ravager/idle6",
+            "mob/ravager/idle7",
+            "mob/ravager/idle8"
+        ]
+    },
+    "entity.ravager.attack": {
+        "category": "hostile",
+        "sounds": [
+            "mob/ravager/bite1",
+            "mob/ravager/bite2",
+            "mob/ravager/bite3"
+        ]
+    },
+    "entity.ravager.celebrate": {
+        "category": "hostile",
+        "sounds": [
+            "mob/ravager/celebrate1",
+            "mob/ravager/celebrate2"
+        ]
+    },
+    "entity.ravager.death": {
+        "category": "hostile",
+        "sounds": [
+            "mob/ravager/death1",
+            "mob/ravager/death2",
+            "mob/ravager/death3"
+        ]
+    },
+    "entity.ravager.hurt": {
+        "category": "hostile",
+        "sounds": [
+            "mob/ravager/hurt1",
+            "mob/ravager/hurt2",
+            "mob/ravager/hurt3",
+            "mob/ravager/hurt4"
+        ]
+    },
+    "entity.ravager.roar": {
+        "category": "hostile",
+        "sounds": [
+            "mob/ravager/roar1",
+            "mob/ravager/roar2",
+            "mob/ravager/roar3",
+            "mob/ravager/roar4"
+        ]
+    },
+    "entity.ravager.step": {
+        "category": "hostile",
+        "sounds": [
+            "mob/ravager/step1",
+            "mob/ravager/step2",
+            "mob/ravager/step3",
+            "mob/ravager/step4",
+            "mob/ravager/step5"
+        ]
+    },
+    "entity.ravager.stunned": {
+        "category": "hostile",
+        "sounds": [
+            "mob/ravager/stun1",
+            "mob/ravager/stun2",
+            "mob/ravager/stun3"
+        ]
+    },
+    "entity.vex.ambient": {
+        "category": "hostile",
+        "sounds": [
+            "mob/vex/idle1",
+            "mob/vex/idle2",
+            "mob/vex/idle3",
+            "mob/vex/idle4"
+        ]
+    },
+    "entity.vex.charge": {
+        "category": "hostile",
+        "sounds": [
+            "mob/vex/charge1",
+            "mob/vex/charge2",
+            "mob/vex/charge3"
+        ]
+    },
+    "entity.vex.death": {
+        "category": "hostile",
+        "sounds": [
+            "mob/vex/death1",
+            "mob/vex/death2"
+        ]
+    },
+    "entity.vex.hurt": {
+        "category": "hostile",
+        "sounds": [
+            "mob/vex/hurt1",
+            "mob/vex/hurt2"
+        ]
+    },
+    "entity.vindicator.ambient": {
+        "category": "hostile",
+        "sounds": [
+            "mob/vindication_illager/idle1",
+            "mob/vindication_illager/idle2",
+            "mob/vindication_illager/idle3",
+            "mob/vindication_illager/idle4",
+            "mob/vindication_illager/idle5"
+        ]
+    },
+    "entity.vindicator.celebrate": {
+        "category": "hostile",
+        "sounds": [
+            "mob/vindication_illager/celebrate1",
+            "mob/vindication_illager/celebrate2"
+        ]
+    },
+    "entity.vindicator.death": {
+        "category": "hostile",
+        "sounds": [
+            "mob/vindication_illager/death1",
+            "mob/vindication_illager/death2"
+        ]
+    },
+    "entity.vindicator.hurt": {
+        "category": "hostile",
+        "sounds": [
+            "mob/vindication_illager/hurt1",
+            "mob/vindication_illager/hurt2",
+            "mob/vindication_illager/hurt3"
+        ]
+    },
+    "event.raid.horn": {
+        "category": "neutral",
+        "sounds": [
+            {
+                "name": "event/raid/raidhorn_01",
+                "volume": 0.01
+            },
+            {
+                "name": "event/raid/raidhorn_02",
+                "volume": 0.01
+            },
+            {
+                "name": "event/raid/raidhorn_03",
+                "volume": 0.01
+            },
+            {
+                "name": "event/raid/raidhorn_04",
+                "volume": 0.01
+            }
+        ]
+    },
+    "item.crossbow.loading_end": {
+        "category": "player",
+        "sounds": [
+            "item/crossbow/loading_end"
+        ]
+    },
+    "item.crossbow.loading_middle": {
+        "category": "player",
+        "sounds": [
+            {
+                "name": "item/crossbow/loading_middle1",
+                "volume": 0.65
+            },
+            {
+                "name": "item/crossbow/loading_middle1",
+                "pitch": 0.95,
+                "volume": 0.65
+            },
+            {
+                "name": "item/crossbow/loading_middle1",
+                "pitch": 1.2,
+                "volume": 0.65
+            },
+            {
+                "name": "item/crossbow/loading_middle2",
+                "volume": 0.65
+            },
+            {
+                "name": "item/crossbow/loading_middle2",
+                "pitch": 0.9,
+                "volume": 0.65
+            },
+            {
+                "name": "item/crossbow/loading_middle2",
+                "pitch": 1.05,
+                "volume": 0.65
+            },
+            {
+                "name": "item/crossbow/loading_middle3",
+                "volume": 0.65
+            },
+            {
+                "name": "item/crossbow/loading_middle3",
+                "pitch": 0.9,
+                "volume": 0.65
+            },
+            {
+                "name": "item/crossbow/loading_middle3",
+                "pitch": 1.05,
+                "volume": 0.65
+            },
+            {
+                "name": "item/crossbow/loading_middle4",
+                "volume": 0.65
+            }
+        ]
+    },
+    "item.crossbow.loading_start": {
+        "category": "player",
+        "sounds": [
+            {
+                "name": "item/crossbow/loading_start",
+                "volume": 0.3
+            }
+        ]
+    },
+    "item.crossbow.quick_charge_1": {
+        "category": "player",
+        "sounds": [
+            {
+                "name": "item/crossbow/quick_charge/quick1_1",
+                "volume": 0.65
+            },
+            {
+                "name": "item/crossbow/quick_charge/quick1_1",
+                "pitch": 0.9,
+                "volume": 0.5
+            },
+            {
+                "name": "item/crossbow/quick_charge/quick1_2",
+                "volume": 0.65
+            },
+            {
+                "name": "item/crossbow/quick_charge/quick1_2",
+                "pitch": 0.95,
+                "volume": 0.65
+            },
+            {
+                "name": "item/crossbow/quick_charge/quick1_3",
+                "volume": 0.65
+            }
+        ]
+    },
+    "item.crossbow.quick_charge_2": {
+        "category": "player",
+        "sounds": [
+            {
+                "name": "item/crossbow/quick_charge/quick2_1",
+                "volume": 0.65
+            },
+            {
+                "name": "item/crossbow/quick_charge/quick2_1",
+                "pitch": 0.95,
+                "volume": 0.5
+            },
+            {
+                "name": "item/crossbow/quick_charge/quick2_2",
+                "volume": 0.65
+            },
+            {
+                "name": "item/crossbow/quick_charge/quick2_2",
+                "pitch": 0.95,
+                "volume": 0.65
+            },
+            {
+                "name": "item/crossbow/quick_charge/quick2_2",
+                "pitch": 1.05,
+                "volume": 0.65
+            },
+            {
+                "name": "item/crossbow/quick_charge/quick2_3",
+                "volume": 0.65
+            },
+            {
+                "name": "item/crossbow/quick_charge/quick2_3",
+                "pitch": 0.9,
+                "volume": 0.65
+            },
+            {
+                "name": "item/crossbow/quick_charge/quick2_3",
+                "pitch": 1.05,
+                "volume": 0.65
+            }
+        ]
+    },
+    "item.crossbow.quick_charge_3": {
+        "category": "player",
+        "sounds": [
+            {
+                "name": "item/crossbow/quick_charge/quick3_1",
+                "volume": 0.65
+            },
+            {
+                "name": "item/crossbow/quick_charge/quick3_1",
+                "pitch": 0.95,
+                "volume": 0.5
+            },
+            {
+                "name": "item/crossbow/quick_charge/quick3_2",
+                "volume": 0.65
+            },
+            {
+                "name": "item/crossbow/quick_charge/quick3_2",
+                "pitch": 0.95,
+                "volume": 0.65
+            },
+            {
+                "name": "item/crossbow/quick_charge/quick3_2",
+                "pitch": 1.05,
+                "volume": 0.65
+            },
+            {
+                "name": "item/crossbow/quick_charge/quick3_3",
+                "volume": 0.65
+            },
+            {
+                "name": "item/crossbow/quick_charge/quick3_3",
+                "pitch": 0.9,
+                "volume": 0.65
+            },
+            {
+                "name": "item/crossbow/quick_charge/quick3_3",
+                "pitch": 1.05,
+                "volume": 0.65
+            }
+        ]
+    },
+    "item.crossbow.shoot": {
+        "category": "player",
+        "sounds": [
+            {
+                "name": "item/crossbow/shoot1",
+                "volume": 0.8
+            },
+            {
+                "name": "item/crossbow/shoot1",
+                "volume": 0.9
+            },
+            {
+                "name": "item/crossbow/shoot1",
+                "pitch": 0.9,
+                "volume": 0.9
+            },
+            {
+                "name": "item/crossbow/shoot2",
+                "volume": 0.8
+            },
+            {
+                "name": "item/crossbow/shoot2",
+                "volume": 0.9
+            },
+            {
+                "name": "item/crossbow/shoot2",
+                "pitch": 0.9,
+                "volume": 0.9
+            },
+            {
+                "name": "item/crossbow/shoot3",
+                "volume": 0.8
+            },
+            {
+                "name": "item/crossbow/shoot3",
+                "volume": 0.9
+            },
+            {
+                "name": "item/crossbow/shoot3",
+                "pitch": 0.9,
+                "volume": 0.9
+            }
+        ]
+    },
+    "item.totem.use": {
+        "category": "player",
+        "sounds": [
+            "item/totem/use_totem"
+        ]
+    },
+    "ui.loom.select_pattern": {
+        "category": "block",
+        "sounds": [
+            "ui/loom/select_pattern1",
+            "ui/loom/select_pattern2",
+            "ui/loom/select_pattern3",
+            "ui/loom/select_pattern4",
+            "ui/loom/select_pattern5"
+        ]
+    },
+    "ui.loom.take_result": {
+        "category": "block",
+        "sounds": [
+            {
+                "name": "ui/loom/take_result1",
+                "volume": 0.5
+            },
+            {
+                "name": "ui/loom/take_result2",
+                "volume": 0.5
+            }
+        ]
+    }
 }

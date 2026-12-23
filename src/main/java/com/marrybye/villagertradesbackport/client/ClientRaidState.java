@@ -1,32 +1,26 @@
 package com.marrybye.villagertradesbackport.client;
 
 import com.marrybye.villagertradesbackport.common.network.PacketSyncRaidBar;
+import com.marrybye.villagertradesbackport.common.raid.Raid;
 
+/** Last raid bar sent by the server. */
 public final class ClientRaidState {
 
-    public static boolean visible;
-    public static int status;
-    public static int currentWave;
-    public static int totalWaves;
-    public static int waveTotal;
+    /** Null while no bar is shown. */
+    public static Raid.Status status;
+    public static float progress;
     public static int remainingRaiders;
-    public static int cooldownTicks;
-    public static int omenLevel;
 
     private ClientRaidState() {}
 
     public static void update(PacketSyncRaidBar message) {
-        if (message == null) {
-            visible = false;
-            return;
-        }
-        visible = message.isVisible();
         status = message.getStatus();
-        currentWave = message.getCurrentWave();
-        totalWaves = message.getTotalWaves();
-        waveTotal = message.getWaveTotal();
+        progress = message.getProgress();
         remainingRaiders = message.getRemainingRaiders();
-        cooldownTicks = message.getCooldownTicks();
-        omenLevel = message.getOmenLevel();
+    }
+
+    /** Forgets the bar when the player leaves the world. */
+    public static void clear() {
+        status = null;
     }
 }

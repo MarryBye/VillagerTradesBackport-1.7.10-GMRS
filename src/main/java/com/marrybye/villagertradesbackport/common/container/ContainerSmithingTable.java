@@ -6,6 +6,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.world.World;
 
 import com.marrybye.villagertradesbackport.common.block.ModBlocks;
+import com.marrybye.villagertradesbackport.common.trade.SmithingRecipes;
 
 public class ContainerSmithingTable extends AbstractContainerStation {
 
@@ -45,41 +46,12 @@ public class ContainerSmithingTable extends AbstractContainerStation {
 
     @Override
     public boolean acceptsInput(int slot, ItemStack stack) {
-        if (slot == 0) {
-            return stack != null && stack.isItemStackDamageable();
-        }
-        return stack != null;
+        return slot == 0 ? SmithingRecipes.isUpgradeable(stack) : SmithingRecipes.isUpgradeMaterial(stack);
     }
 
     @Override
     public void updateResult() {
-        ItemStack first = this.getInput(0);
-        ItemStack second = this.getInput(1);
-        if (first == null || second == null || !first.isItemStackDamageable()) {
-            this.setResult(null);
-            return;
-        }
-        if (first.getItem() == second.getItem() && second.isItemStackDamageable()) {
-            int max = first.getMaxDamage();
-            int remaining = (max - first.getItemDamage()) + (max - second.getItemDamage()) + Math.max(1, max / 20);
-            int newDamage = Math.max(0, max - remaining);
-            ItemStack result = first.copy();
-            result.stackSize = 1;
-            result.setItemDamage(newDamage);
-            this.setResult(result);
-            return;
-        }
-        if (first.getItemDamage() > 0 && first.getItem()
-            .getIsRepairable(first, second)) {
-            int max = first.getMaxDamage();
-            int newDamage = Math.max(0, first.getItemDamage() - Math.max(1, max / 4));
-            ItemStack result = first.copy();
-            result.stackSize = 1;
-            result.setItemDamage(newDamage);
-            this.setResult(result);
-            return;
-        }
-        this.setResult(null);
+        this.setResult(SmithingRecipes.getResult(this.getInput(0), this.getInput(1)));
     }
 
     @Override

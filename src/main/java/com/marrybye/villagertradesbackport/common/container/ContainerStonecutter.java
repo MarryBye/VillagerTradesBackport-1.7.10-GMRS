@@ -10,7 +10,7 @@ import net.minecraft.world.World;
 import com.marrybye.villagertradesbackport.common.block.ModBlocks;
 import com.marrybye.villagertradesbackport.common.trade.StonecutterRecipes;
 
-public class ContainerStonecutter extends AbstractContainerStation {
+public class ContainerStonecutter extends AbstractContainerStation implements ISelectableStation {
 
     private int selectedRecipeIndex = 0;
 
@@ -61,6 +61,7 @@ public class ContainerStonecutter extends AbstractContainerStation {
         return this.selectedRecipeIndex;
     }
 
+    @Override
     public void setSelectedRecipe(int index) {
         List<ItemStack> recipes = this.getRecipes();
         if (index >= 0 && index < recipes.size()) {

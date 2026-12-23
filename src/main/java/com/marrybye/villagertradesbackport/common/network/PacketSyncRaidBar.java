@@ -1,95 +1,59 @@
 package com.marrybye.villagertradesbackport.common.network;
 
 import com.marrybye.villagertradesbackport.VillagerTradesBackport;
+import com.marrybye.villagertradesbackport.common.raid.Raid;
 
 import cpw.mods.fml.common.network.simpleimpl.IMessage;
 import cpw.mods.fml.common.network.simpleimpl.IMessageHandler;
 import cpw.mods.fml.common.network.simpleimpl.MessageContext;
 import io.netty.buffer.ByteBuf;
 
+/** Boss bar of the raid a player stands in; hidden when the status is null. */
 public class PacketSyncRaidBar implements IMessage {
 
-    private boolean visible;
-    private int status;
-    private int currentWave;
-    private int totalWaves;
-    private int waveTotal;
+    private Raid.Status status;
+    private float progress;
     private int remainingRaiders;
-    private int cooldownTicks;
-    private int omenLevel;
 
     public PacketSyncRaidBar() {}
 
-    public PacketSyncRaidBar(boolean visible, int status, int currentWave, int totalWaves, int waveTotal,
-        int remainingRaiders, int cooldownTicks, int omenLevel) {
-        this.visible = visible;
+    /** @param remainingRaiders number shown in the title, 0 to show only "Raid" */
+    public PacketSyncRaidBar(Raid.Status status, float progress, int remainingRaiders) {
         this.status = status;
-        this.currentWave = currentWave;
-        this.totalWaves = totalWaves;
-        this.waveTotal = waveTotal;
+        this.progress = progress;
         this.remainingRaiders = remainingRaiders;
-        this.cooldownTicks = cooldownTicks;
-        this.omenLevel = omenLevel;
     }
 
     public static PacketSyncRaidBar hidden() {
-        return new PacketSyncRaidBar(false, 0, 0, 0, 0, 0, 0, 0);
+        return new PacketSyncRaidBar(null, 0.0F, 0);
     }
 
-    public boolean isVisible() {
-        return this.visible;
-    }
-
-    public int getStatus() {
+    public Raid.Status getStatus() {
         return this.status;
     }
 
-    public int getCurrentWave() {
-        return this.currentWave;
-    }
-
-    public int getTotalWaves() {
-        return this.totalWaves;
-    }
-
-    public int getWaveTotal() {
-        return this.waveTotal;
+    public float getProgress() {
+        return this.progress;
     }
 
     public int getRemainingRaiders() {
         return this.remainingRaiders;
     }
 
-    public int getCooldownTicks() {
-        return this.cooldownTicks;
-    }
-
-    public int getOmenLevel() {
-        return this.omenLevel;
-    }
-
     @Override
     public void fromBytes(ByteBuf buf) {
-        this.visible = buf.readBoolean();
-        this.status = buf.readByte();
-        this.currentWave = buf.readInt();
-        this.totalWaves = buf.readInt();
-        this.waveTotal = buf.readInt();
-        this.remainingRaiders = buf.readInt();
-        this.cooldownTicks = buf.readInt();
-        this.omenLevel = buf.readByte();
+        int ordinal = buf.readByte();
+        Raid.Status[] values = Raid.Status.values();
+        this.status = ordinal >= 0 && ordinal < values.length ? values[ordinal] : null;
+        this.progress = buf.readFloat();
+        this.remainingRaiders = buf.readByte();
     }
 
     @Override
     public void toBytes(ByteBuf buf) {
-        buf.writeBoolean(this.visible);
-        buf.writeByte(this.status & 0xFF);
-        buf.writeInt(this.currentWave);
-        buf.writeInt(this.totalWaves);
-        buf.writeInt(this.waveTotal);
-        buf.writeInt(this.remainingRaiders);
-        buf.writeInt(this.cooldownTicks);
-        buf.writeByte(this.omenLevel & 0xFF);
+        buf.writeByte(this.status != null ? this.status.ordinal() : -1);
+        buf.writeFloat(this.progress);
+        buf.writeByte(this.remainingRaiders);
     }
 
     public static class Handler implements IMessageHandler<PacketSyncRaidBar, IMessage> {

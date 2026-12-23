@@ -4,12 +4,21 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.world.World;
 import net.minecraftforge.common.MinecraftForge;
 
+import com.marrybye.villagertradesbackport.common.banner.ModBanners;
 import com.marrybye.villagertradesbackport.common.block.ModBlocks;
+import com.marrybye.villagertradesbackport.common.compat.BackhandCompat;
 import com.marrybye.villagertradesbackport.common.compat.VillageNamesCompat;
+import com.marrybye.villagertradesbackport.common.entity.ModEntities;
 import com.marrybye.villagertradesbackport.common.event.VillagerEventHandler;
 import com.marrybye.villagertradesbackport.common.inventory.ModGuiHandler;
+import com.marrybye.villagertradesbackport.common.item.ModEnchantments;
+import com.marrybye.villagertradesbackport.common.item.ModItems;
+import com.marrybye.villagertradesbackport.common.item.TotemHandler;
 import com.marrybye.villagertradesbackport.common.network.ModNetwork;
+import com.marrybye.villagertradesbackport.common.network.PacketGlow;
 import com.marrybye.villagertradesbackport.common.network.PacketSyncTradeState;
+import com.marrybye.villagertradesbackport.common.network.PacketTotemUsed;
+import com.marrybye.villagertradesbackport.common.world.IllagerStructures;
 
 import cpw.mods.fml.common.event.FMLInitializationEvent;
 import cpw.mods.fml.common.event.FMLPostInitializationEvent;
@@ -23,6 +32,11 @@ public class CommonProxy {
         com.marrybye.villagertradesbackport.common.potion.ModPotions.init();
         ModNetwork.init();
         ModBlocks.init();
+        ModBanners.init();
+        ModEntities.init();
+        ModItems.init();
+        ModEnchantments.init();
+        IllagerStructures.init();
 
         VillagerTradesBackport.debug(
             "Configuration loaded from {} (trading={}, leveling={}, playerXp={}, workstations={}, restocking={}, "
@@ -42,6 +56,7 @@ public class CommonProxy {
         NetworkRegistry.INSTANCE.registerGuiHandler(VillagerTradesBackport.instance, new ModGuiHandler());
         VillagerEventHandler handler = new VillagerEventHandler();
         MinecraftForge.EVENT_BUS.register(handler);
+        MinecraftForge.EVENT_BUS.register(new TotemHandler());
         cpw.mods.fml.common.FMLCommonHandler.instance()
             .bus()
             .register(handler);
@@ -52,8 +67,10 @@ public class CommonProxy {
         com.marrybye.villagertradesbackport.common.trade.ProfessionTrades.warmUp();
         com.marrybye.villagertradesbackport.common.block.TileEntityMachineFurnace.initRecipeCache();
         com.marrybye.villagertradesbackport.common.trade.StonecutterRecipes.init();
+        com.marrybye.villagertradesbackport.common.trade.SmithingRecipes.init();
         com.marrybye.villagertradesbackport.common.trade.WorkstationRegistry.rebuild();
         VillageNamesCompat.init();
+        BackhandCompat.init();
     }
 
     /** Client-only packet handler hook; no-op on the dedicated server. */
@@ -65,6 +82,12 @@ public class CommonProxy {
 
     /** Client-only raid bar packet hook; no-op on the dedicated server. */
     public void handleSyncRaidBar(com.marrybye.villagertradesbackport.common.network.PacketSyncRaidBar message) {}
+
+    /** Client-only totem animation hook; no-op on the dedicated server. */
+    public void handleTotemUsed(PacketTotemUsed message) {}
+
+    /** Client-only glowing outline hook; no-op on the dedicated server. */
+    public void handleGlow(PacketGlow message) {}
 
     /** Client-only GUI factory hook; returns null on the dedicated server. */
     public Object createClientGui(int id, EntityPlayer player, World world, int x, int y, int z) {

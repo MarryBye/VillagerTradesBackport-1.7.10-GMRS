@@ -3,7 +3,6 @@ package com.marrybye.villagertradesbackport.common.block;
 import net.minecraft.block.BlockContainer;
 import net.minecraft.block.material.Material;
 import net.minecraft.client.renderer.texture.IIconRegister;
-import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
@@ -15,6 +14,7 @@ import net.minecraft.world.World;
 
 import com.marrybye.villagertradesbackport.VillagerTradesBackport;
 import com.marrybye.villagertradesbackport.common.inventory.ModGuiHandler;
+import com.marrybye.villagertradesbackport.common.item.ModCreativeTab;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -36,7 +36,7 @@ public class BlockGrindstone extends BlockContainer {
         this.setResistance(6.0F);
         this.setStepSound(soundTypeAnvil);
         this.setBlockName("villagertradesbackport.grindstone");
-        this.setCreativeTab(CreativeTabs.tabDecorations);
+        this.setCreativeTab(ModCreativeTab.INSTANCE);
         this.setBlockBounds(0.125F, 0.0F, 0.125F, 0.875F, 1.0F, 0.875F);
     }
 

@@ -25,13 +25,12 @@ public class ModBlocks {
     public static BlockLoom loom;
     public static BlockSmithingTable smithingTable;
     public static BlockFletchingTable fletchingTable;
+    public static BlockBell bell;
 
     private static final boolean ET_FUTURUM_LOADED = Loader.isModLoaded("etfuturum");
 
     public static void init() {
-        boolean autoDisable = Config.disableOwnBlocksWithEtFuturum && ET_FUTURUM_LOADED;
-
-        if (Config.enableLectern && !autoDisable) {
+        if (shouldRegister(Config.enableLectern, "lectern")) {
             lectern = new BlockLectern();
             GameRegistry.registerBlock(lectern, "lectern");
             GameRegistry.registerTileEntity(TileEntityLectern.class, "vtb_lectern");
@@ -47,7 +46,7 @@ public class ModBlocks {
                     Blocks.bookshelf));
         }
 
-        if (Config.enableGrindstone && !autoDisable) {
+        if (shouldRegister(Config.enableGrindstone, "grindstone")) {
             grindstone = new BlockGrindstone();
             GameRegistry.registerBlock(grindstone, "grindstone");
             GameRegistry.registerTileEntity(TileEntityGrindstone.class, "vtb_grindstone");
@@ -64,13 +63,13 @@ public class ModBlocks {
                     "plankWood"));
         }
 
-        if (Config.enableComposter && !autoDisable) {
+        if (shouldRegister(Config.enableComposter, "composter")) {
             composter = new BlockComposter();
             GameRegistry.registerBlock(composter, "composter");
             GameRegistry.addRecipe(new ShapedOreRecipe(new ItemStack(composter), "# #", "# #", "###", '#', "slabWood"));
         }
 
-        if (Config.enableBlastFurnace && !autoDisable) {
+        if (shouldRegister(Config.enableBlastFurnace, "blast_furnace")) {
             blastFurnace = new BlockBlastFurnace();
             GameRegistry.registerBlock(blastFurnace, "blast_furnace");
             GameRegistry.addRecipe(
@@ -87,7 +86,7 @@ public class ModBlocks {
                     Blocks.stone));
         }
 
-        if (Config.enableSmoker && !autoDisable) {
+        if (shouldRegister(Config.enableSmoker, "smoker")) {
             smoker = new BlockSmoker();
             GameRegistry.registerBlock(smoker, "smoker");
             GameRegistry.addRecipe(
@@ -98,7 +97,7 @@ public class ModBlocks {
             GameRegistry.registerTileEntity(TileEntityMachineFurnace.class, "vtb_machine_furnace");
         }
 
-        if (Config.enableBarrel && !autoDisable) {
+        if (shouldRegister(Config.enableBarrel, "barrel")) {
             barrel = new BlockBarrel();
             GameRegistry.registerBlock(barrel, "barrel");
             GameRegistry.registerTileEntity(TileEntityBarrel.class, "vtb_barrel");
@@ -106,7 +105,7 @@ public class ModBlocks {
                 new ShapedOreRecipe(new ItemStack(barrel), "PSP", "P P", "PSP", 'P', "plankWood", 'S', "slabWood"));
         }
 
-        if (Config.enableStonecutter && !autoDisable) {
+        if (shouldRegister(Config.enableStonecutter, "stonecutter")) {
             stonecutter = new BlockStonecutter();
             GameRegistry.registerBlock(stonecutter, "stonecutter");
             GameRegistry.addRecipe(
@@ -120,7 +119,7 @@ public class ModBlocks {
                     Blocks.stone));
         }
 
-        if (Config.enableCartographyTable && !autoDisable) {
+        if (shouldRegister(Config.enableCartographyTable, "cartography_table")) {
             cartographyTable = new BlockCartographyTable();
             GameRegistry.registerBlock(cartographyTable, "cartography_table");
             GameRegistry.addRecipe(
@@ -135,14 +134,14 @@ public class ModBlocks {
                     "plankWood"));
         }
 
-        if (Config.enableLoom && !autoDisable) {
+        if (shouldRegister(Config.enableLoom, "loom")) {
             loom = new BlockLoom();
             GameRegistry.registerBlock(loom, "loom");
             GameRegistry
                 .addRecipe(new ShapedOreRecipe(new ItemStack(loom), "@@", "##", '@', Items.string, '#', "plankWood"));
         }
 
-        if (Config.enableSmithingTable && !autoDisable) {
+        if (shouldRegister(Config.enableSmithingTable, "smithing_table")) {
             smithingTable = new BlockSmithingTable();
             GameRegistry.registerBlock(smithingTable, "smithing_table");
             GameRegistry.addRecipe(
@@ -157,7 +156,7 @@ public class ModBlocks {
                     "plankWood"));
         }
 
-        if (Config.enableFletchingTable && !autoDisable) {
+        if (shouldRegister(Config.enableFletchingTable, "fletching_table")) {
             fletchingTable = new BlockFletchingTable();
             GameRegistry.registerBlock(fletchingTable, "fletching_table");
             GameRegistry.addRecipe(
@@ -172,7 +171,25 @@ public class ModBlocks {
                     "plankWood"));
         }
 
-        VillagerTradesBackport.debug("Registered own workstation blocks (autoDisableWithEFR={})", autoDisable);
+        // Like in 26.4 there is no recipe, bells come from villagers.
+        if (shouldRegister(Config.enableBell, "bell")) {
+            bell = new BlockBell();
+            GameRegistry.registerBlock(bell, "bell");
+            GameRegistry.registerTileEntity(TileEntityBell.class, "vtb_bell");
+        }
+
+        VillagerTradesBackport.debug(
+            "Registered own workstation blocks (disableOwnBlocksWithEtFuturum={})",
+            Config.disableOwnBlocksWithEtFuturum);
+    }
+
+    /**
+     * Only blocks that Et Futurum Requiem really provides are replaced: it has no lectern or grindstone, and its other
+     * workstations can be turned off in its own config. That mod registers its blocks before this one.
+     */
+    private static boolean shouldRegister(boolean enabled, String name) {
+        return enabled && !(Config.disableOwnBlocksWithEtFuturum && ET_FUTURUM_LOADED
+            && GameRegistry.findBlock("etfuturum", name) != null);
     }
 
     public static boolean isOwnBlock(Block block) {
@@ -206,21 +223,6 @@ public class ModBlocks {
         if (block == loom) return Config.enableLoom;
         if (block == smithingTable) return Config.enableSmithingTable;
         if (block == fletchingTable) return Config.enableFletchingTable;
-        return false;
-    }
-
-    public static boolean isOwnBlockEnabledForName(String name) {
-        if ("lectern".equals(name)) return Config.enableLectern;
-        if ("grindstone".equals(name)) return Config.enableGrindstone;
-        if ("composter".equals(name)) return Config.enableComposter;
-        if ("blast_furnace".equals(name)) return Config.enableBlastFurnace;
-        if ("smoker".equals(name)) return Config.enableSmoker;
-        if ("barrel".equals(name)) return Config.enableBarrel;
-        if ("stonecutter".equals(name)) return Config.enableStonecutter;
-        if ("cartography_table".equals(name)) return Config.enableCartographyTable;
-        if ("loom".equals(name)) return Config.enableLoom;
-        if ("smithing_table".equals(name)) return Config.enableSmithingTable;
-        if ("fletching_table".equals(name)) return Config.enableFletchingTable;
         return false;
     }
 

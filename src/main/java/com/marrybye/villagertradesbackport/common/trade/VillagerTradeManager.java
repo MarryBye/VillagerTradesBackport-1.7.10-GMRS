@@ -2,6 +2,7 @@ package com.marrybye.villagertradesbackport.common.trade;
 
 import java.util.List;
 
+import net.minecraft.entity.ai.EntityAIAvoidEntity;
 import net.minecraft.entity.item.EntityXPOrb;
 import net.minecraft.entity.monster.EntityZombie;
 import net.minecraft.entity.passive.EntityVillager;
@@ -19,11 +20,14 @@ import net.minecraft.world.WorldServer;
 
 import com.marrybye.villagertradesbackport.Config;
 import com.marrybye.villagertradesbackport.VillagerTradesBackport;
+import com.marrybye.villagertradesbackport.common.compat.NeorismCompat;
 import com.marrybye.villagertradesbackport.common.compat.VillageNamesCompat;
 import com.marrybye.villagertradesbackport.common.data.VillagerBiomeType;
 import com.marrybye.villagertradesbackport.common.data.VillagerDataIEEP;
 import com.marrybye.villagertradesbackport.common.network.ModNetwork;
 import com.marrybye.villagertradesbackport.common.network.PacketSyncVillagerData;
+import com.marrybye.villagertradesbackport.common.poi.PoiEntry;
+import com.marrybye.villagertradesbackport.common.poi.WorkstationPoiData;
 import com.marrybye.villagertradesbackport.mixins.AccessorEntityVillager;
 import com.marrybye.villagertradesbackport.mixins.AccessorMerchantRecipe;
 
@@ -510,6 +514,15 @@ public class VillagerTradeManager {
         villager.tasks.addTask(0, new com.marrybye.villagertradesbackport.common.ai.EntityAILevelUpRest(villager));
         villager.tasks.addTask(2, new com.marrybye.villagertradesbackport.common.ai.EntityAIClaimWorkstation(villager));
         villager.tasks.addTask(2, new com.marrybye.villagertradesbackport.common.ai.EntityAIWorkAtStation(villager));
+        // 26.4 VillagerHostilesSensor: villagers keep away from raiders.
+        villager.tasks.addTask(
+            1,
+            new EntityAIAvoidEntity(
+                villager,
+                com.marrybye.villagertradesbackport.common.entity.EntityRaider.class,
+                12.0F,
+                0.6D,
+                0.6D));
         VillagerTradesBackport.debug("Added workstation AI tasks to villager {}", villager.getEntityId());
     }
 
@@ -633,6 +646,31 @@ public class VillagerTradeManager {
                 entry.y,
                 entry.z);
         }
+    }
+
+    /**
+     * Checks that the POI index still lists the villager as the owner of its job site and claims it again when it is
+     * free. Returns false when another villager took it over, for example while this one was a zombie.
+     */
+    public static boolean confirmJobSiteOwnership(EntityVillager villager) {
+        VillagerDataIEEP data = getData(villager);
+        WorkstationPoiData poi = WorkstationPoiData.get(villager.worldObj);
+        if (poi == null || !data.hasJobSite()) {
+            return false;
+        }
+        int x = data.getJobSiteX();
+        int y = data.getJobSiteY();
+        int z = data.getJobSiteZ();
+        PoiEntry entry = poi.getPoiAt(villager.worldObj, x, y, z);
+        if (entry == null) {
+            poi.onBlockChanged(villager.worldObj, x, y, z);
+            entry = poi.getPoiAt(villager.worldObj, x, y, z);
+        }
+        if (entry == null) {
+            return false;
+        }
+        return villager.getUniqueID()
+            .equals(entry.ownerVillagerId) || poi.claim(entry, villager.getUniqueID());
     }
 
     public static void handleJobSiteLost(EntityVillager villager) {
@@ -780,6 +818,7 @@ public class VillagerTradeManager {
         }
         double heroModifier = com.marrybye.villagertradesbackport.common.potion.ModPotions
             .getHeroOfVillageModifier(player);
+        boolean hunterDiscount = NeorismCompat.hasHunterDiscount(villager, player);
         for (Object obj : recipes) {
             if (!(obj instanceof MerchantRecipe) || !(obj instanceof ITradeOffer)) {
                 continue;
@@ -792,6 +831,10 @@ public class VillagerTradeManager {
             if (heroModifier > 0.0D) {
                 int costReduction = (int) Math.floor(heroModifier * offer.getBaseCostCount());
                 offer.addToSpecialPriceDiff(-Math.max(costReduction, 1));
+            }
+            if (hunterDiscount && ((MerchantRecipe) obj).getItemToBuy()
+                .getItem() == Items.emerald) {
+                offer.addToSpecialPriceDiff(-NeorismCompat.getHunterDiscount(offer.getBaseCostCount()));
             }
         }
     }

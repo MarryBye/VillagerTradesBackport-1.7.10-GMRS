@@ -111,8 +111,10 @@ public abstract class MixinMerchantRecipe implements ITradeOffer {
         if (value < 1L) {
             return 1;
         }
-        if (value > 64L) {
-            return 64;
+        // A price above one full stack of the requested item could never be paid with a single input slot.
+        int maxStack = this.itemToBuy != null ? Math.max(1, Math.min(64, this.itemToBuy.getMaxStackSize())) : 64;
+        if (value > maxStack) {
+            return maxStack;
         }
         return (int) value;
     }

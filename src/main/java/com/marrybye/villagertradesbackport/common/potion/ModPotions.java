@@ -12,6 +12,8 @@ import net.minecraft.potion.PotionEffect;
 import com.marrybye.villagertradesbackport.Config;
 import com.marrybye.villagertradesbackport.VillagerTradesBackport;
 
+import cpw.mods.fml.relauncher.ReflectionHelper;
+
 /**
  * Registers the Bad Omen and Hero of the Village potion effects with safe, configurable free slot allocation. The
  * 1.7.10 potion array has 32 slots; a free slot is picked first and the array is expanded only if every slot is used.
@@ -45,6 +47,7 @@ public final class ModPotions {
             } else {
                 VillagerTradesBackport.LOG.error("Could not allocate a potion id for Hero of the Village");
             }
+            Config.saveAllocatedIds();
             VillagerTradesBackport.debug(
                 "Registered potions: badOmen={}, heroOfVillage={}",
                 badOmen != null ? badOmen.id : -1,
@@ -56,7 +59,8 @@ public final class ModPotions {
 
     private static int allocateId(String name, int preferred) {
         Potion[] types = Potion.potionTypes;
-        if (preferred >= 0) {
+        // Id 0 is unused in vanilla on purpose and means "no effect", so it is never assigned.
+        if (preferred > 0) {
             if (preferred >= types.length) {
                 ensureCapacity(preferred + 1);
                 types = Potion.potionTypes;
@@ -72,7 +76,7 @@ public final class ModPotions {
                     types[preferred] != null ? types[preferred].getName() : "unknown");
             }
         }
-        for (int i = 0; i < types.length; ++i) {
+        for (int i = 1; i < types.length; ++i) {
             if (types[i] == null) {
                 return i;
             }
@@ -95,9 +99,8 @@ public final class ModPotions {
         }
         int newLength = Math.max(minimum, types.length + 8);
         Potion[] expanded = Arrays.copyOf(types, newLength);
+        Field field = ReflectionHelper.findField(Potion.class, "potionTypes", "field_76425_a");
         try {
-            Field field = Potion.class.getDeclaredField("potionTypes");
-            field.setAccessible(true);
             try {
                 Field modifiers = Field.class.getDeclaredField("modifiers");
                 modifiers.setAccessible(true);
@@ -111,7 +114,6 @@ public final class ModPotions {
                 Field unsafeField = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
                 unsafeField.setAccessible(true);
                 sun.misc.Unsafe unsafe = (sun.misc.Unsafe) unsafeField.get(null);
-                Field field = Potion.class.getDeclaredField("potionTypes");
                 Object base = unsafe.staticFieldBase(field);
                 long offset = unsafe.staticFieldOffset(field);
                 unsafe.putObjectVolatile(base, offset, expanded);

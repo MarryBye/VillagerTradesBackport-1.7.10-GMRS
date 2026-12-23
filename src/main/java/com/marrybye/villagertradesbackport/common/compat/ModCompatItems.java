@@ -13,6 +13,10 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
 
+import com.marrybye.villagertradesbackport.common.banner.ModBanners;
+import com.marrybye.villagertradesbackport.common.block.ModBlocks;
+import com.marrybye.villagertradesbackport.common.item.ModItems;
+
 import cpw.mods.fml.common.registry.GameRegistry;
 
 public class ModCompatItems {
@@ -73,8 +77,8 @@ public class ModCompatItems {
         return getItemStack("neorism", name, count, meta, null);
     }
 
-    public static ItemStack getAquaItem(String name, int count, int meta) {
-        return getItemStack("aquaacrobatics", name, count, meta, null);
+    public static ItemStack getOceansItem(String name, int count, int meta) {
+        return getItemStack("oceansandcaves", name, count, meta, null);
     }
 
     public static ItemStack getSweetBerries(int count) {
@@ -118,20 +122,16 @@ public class ModCompatItems {
     }
 
     public static ItemStack getCrossbow(int count) {
-        return getItemStack("etfuturum", "crossbow", count, 0, new ItemStack(Items.bow, count));
+        return ModItems.createCrossbow(count);
     }
 
     public static ItemStack getBell(int count) {
-        return getItemStack("etfuturum", "bell", count, 0, new ItemStack(Blocks.gold_block, count));
+        return ModBlocks.bell != null ? new ItemStack(ModBlocks.bell, count)
+            : getItemStack("etfuturum", "bell", count, 0, new ItemStack(Blocks.gold_block, count));
     }
 
     public static ItemStack getBanner(int count, int colorMeta) {
-        return getItemStack(
-            "etfuturum",
-            "banner",
-            count,
-            colorMeta,
-            new ItemStack(Blocks.carpet, count * 2, colorMeta));
+        return new ItemStack(ModBanners.getItem(), count, colorMeta);
     }
 
     public static ItemStack getShield(int count) {
@@ -188,7 +188,8 @@ public class ModCompatItems {
         return tipped;
     }
 
+    /** Returns null when no installed mod provides scutes: leather would undercut the regular leather trade. */
     public static ItemStack getScute(int count) {
-        return getItemStack("etfuturum", "scute", count, 0, new ItemStack(Items.leather, count));
+        return getItemStack("etfuturum", "scute", count, 0, null);
     }
 }

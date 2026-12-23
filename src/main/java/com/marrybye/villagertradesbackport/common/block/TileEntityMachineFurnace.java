@@ -148,14 +148,16 @@ public class TileEntityMachineFurnace extends TileEntity implements ISidedInvent
             --this.burnTime;
         }
         if (this.burnTime == 0 && this.canSmelt()) {
-            int fuel = TileEntityFurnace.getItemBurnTime(this.slots[1]);
+            // Twice the speed at half the burn time, so one fuel item smelts as much as in a furnace.
+            int fuel = TileEntityFurnace.getItemBurnTime(this.slots[1]) / 2;
             if (fuel > 0) {
                 this.burnTime = fuel;
                 this.currentItemBurnTime = fuel;
                 if (this.slots[1] != null) {
                     --this.slots[1].stackSize;
                     if (this.slots[1].stackSize <= 0) {
-                        this.slots[1] = null;
+                        this.slots[1] = this.slots[1].getItem()
+                            .getContainerItem(this.slots[1]);
                     }
                 }
                 changed = true;
@@ -172,7 +174,7 @@ public class TileEntityMachineFurnace extends TileEntity implements ISidedInvent
             this.cookTime = 0;
             changed = true;
         }
-        boolean nowActive = this.burnTime > 0 && this.canSmelt();
+        boolean nowActive = this.burnTime > 0;
         if (nowActive != this.active) {
             this.active = nowActive;
             this.updateLitMetadata(nowActive);
@@ -195,6 +197,7 @@ public class TileEntityMachineFurnace extends TileEntity implements ISidedInvent
         int newMeta = (meta & 3) | (lit ? 4 : 0);
         if (newMeta != meta) {
             this.worldObj.setBlockMetadataWithNotify(this.xCoord, this.yCoord, this.zCoord, newMeta, 2);
+            this.worldObj.func_147451_t(this.xCoord, this.yCoord, this.zCoord);
         }
     }
 
@@ -307,7 +310,8 @@ public class TileEntityMachineFurnace extends TileEntity implements ISidedInvent
 
     @Override
     public int[] getAccessibleSlotsFromSide(int side) {
-        return side == 1 ? new int[] { 1 } : new int[] { 0, 2 };
+        // Same as the vanilla furnace: input from the top, fuel from the sides, output and empty buckets below.
+        return side == 1 ? new int[] { 0 } : side == 0 ? new int[] { 2, 1 } : new int[] { 1 };
     }
 
     @Override
@@ -317,7 +321,7 @@ public class TileEntityMachineFurnace extends TileEntity implements ISidedInvent
 
     @Override
     public boolean canExtractItem(int slot, ItemStack stack, int side) {
-        return slot == 2;
+        return slot == 2 || (slot == 1 && side == 0 && stack != null && stack.getItem() == Items.bucket);
     }
 
     @Override

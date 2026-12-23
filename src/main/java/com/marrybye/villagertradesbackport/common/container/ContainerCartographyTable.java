@@ -1,6 +1,7 @@
 package com.marrybye.villagertradesbackport.common.container;
 
 import net.minecraft.block.Block;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
@@ -13,6 +14,7 @@ import com.marrybye.villagertradesbackport.common.block.ModBlocks;
 public class ContainerCartographyTable extends AbstractContainerStation {
 
     public static final String LOCK_TAG = "VTB_MapLocked";
+    private static final String SCALE_TAG = "VTB_MapScaling";
 
     public ContainerCartographyTable(InventoryPlayer playerInv, World world, int x, int y, int z) {
         super(playerInv, world, x, y, z);
@@ -108,6 +110,12 @@ public class ContainerCartographyTable extends AbstractContainerStation {
             }
             ItemStack copy = mapStack.copy();
             copy.stackSize = 1;
+            // Keeps the preview from stacking with other copies of the map; removed when the result is taken.
+            if (!copy.hasTagCompound()) {
+                copy.setTagCompound(new NBTTagCompound());
+            }
+            copy.getTagCompound()
+                .setBoolean(SCALE_TAG, true);
             this.setResult(copy);
             return;
         }
@@ -115,21 +123,55 @@ public class ContainerCartographyTable extends AbstractContainerStation {
     }
 
     @Override
-    protected void consumeInputs() {
-        ItemStack mapStack = this.getInput(0);
-        ItemStack additional = this.getInput(1);
-        if (!this.worldObj.isRemote && mapStack != null
-            && additional != null
-            && mapStack.getItem() == Items.filled_map
-            && additional.getItem() == Items.paper
-            && !isLockedMap(mapStack)) {
-            MapData data = (MapData) this.worldObj.loadItemData(MapData.class, "map_" + mapStack.getItemDamage());
-            if (data != null && data.scale < 4) {
-                data.scale = (byte) (data.scale + 1);
-                data.markDirty();
-            }
+    public ItemStack slotClick(int slotId, int clickedButton, int mode, EntityPlayer player) {
+        // A hotbar swap hands out a copy made before the result is finished, so it would keep the old map id.
+        if (slotId == this.resultSlotIndex && mode == 2) {
+            return null;
         }
-        super.consumeInputs();
+        return super.slotClick(slotId, clickedButton, mode, player);
+    }
+
+    @Override
+    public ItemStack transferStackInSlot(EntityPlayer player, int index) {
+        // A new map id is only assigned when the result certainly fits.
+        if (index == this.resultSlotIndex && this.playerInv.getFirstEmptyStack() < 0) {
+            return null;
+        }
+        return super.transferStackInSlot(player, index);
+    }
+
+    /**
+     * Scaling and locking write to a new map, like ItemMap.onCreated does for scaled maps, so the original map and all
+     * of its copies keep their contents.
+     */
+    @Override
+    protected void finishResult(ItemStack stack) {
+        ItemStack additional = this.getInput(1);
+        if (this.worldObj.isRemote || additional == null || additional.getItem() == Items.map) {
+            return;
+        }
+        MapData source = Items.filled_map.getMapData(stack, this.worldObj);
+        int id = this.worldObj.getUniqueDataId("map");
+        MapData target = new MapData("map_" + id);
+        target.xCenter = source.xCenter;
+        target.zCenter = source.zCenter;
+        target.dimension = source.dimension;
+        if (additional.getItem() == Items.paper) {
+            target.scale = (byte) Math.min(4, source.scale + 1);
+            stack.getTagCompound()
+                .removeTag(SCALE_TAG);
+            if (stack.getTagCompound()
+                .hasNoTags()) {
+                stack.setTagCompound(null);
+            }
+        } else {
+            target.scale = source.scale;
+            System.arraycopy(source.colors, 0, target.colors, 0, source.colors.length);
+        }
+        target.markDirty();
+        this.worldObj.setItemData("map_" + id, target);
+        stack.setItemDamage(id);
+        this.requestFullSync();
     }
 
     @Override

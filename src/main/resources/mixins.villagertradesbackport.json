@@ -6,16 +6,21 @@
   "target": "@env(DEFAULT)",
   "compatibilityLevel": "JAVA_8",
   "mixins": [
+    "AccessorEntityLiving",
     "AccessorEntityVillager",
     "AccessorMerchantRecipe",
+    "MixinChunkProviderServer",
     "MixinEntityPlayerMP",
     "MixinEntityVillager",
     "MixinEntityZombie",
     "MixinItemMap",
-    "MixinMerchantRecipe"
+    "MixinMerchantRecipe",
+    "MixinMerchantRecipeList",
+    "MixinSlotMerchantResult"
   ],
   "client": [
     "AccessorGuiMerchant",
+    "MixinModelBiped",
     "MixinNetHandlerPlayClient",
     "MixinPotion"
   ]

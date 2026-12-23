@@ -1,6 +1,5 @@
 package com.marrybye.villagertradesbackport.client.renderer.villager;
 
-import net.minecraft.client.model.ModelVillager;
 import net.minecraft.client.renderer.entity.Render;
 import net.minecraft.client.renderer.entity.RenderVillager;
 import net.minecraft.entity.passive.EntityVillager;
@@ -15,7 +14,8 @@ import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
 /**
- * Layered modern villager renderer: base body, biome outfit, profession outfit and level badge on the belt. Modded
+ * Layered modern villager renderer: base body, biome outfit, profession outfit and level badge on the belt. Children
+ * use the adult model and textures at half size, as every version before the 26.x baby models did. Modded
  * and otherwise unmanaged villagers are delegated to the renderer that was registered before this one (for example
  * the Village Names renderer or the vanilla VillagerRegistry skin fallback).
  */
@@ -23,11 +23,12 @@ import cpw.mods.fml.relauncher.SideOnly;
 public class RenderModernVillager extends RenderVillager {
 
     private final Render previousRenderer;
+    private final ModelVillagerOutfit outfitModel = new ModelVillagerOutfit();
 
     public RenderModernVillager(Render previousRenderer) {
         super();
         this.previousRenderer = previousRenderer;
-        this.setRenderPassModel(new ModelVillager(0.0F));
+        this.setRenderPassModel(this.outfitModel);
     }
 
     private static boolean usesModernRenderer(EntityVillager villager) {
@@ -53,7 +54,7 @@ public class RenderModernVillager extends RenderVillager {
     @Override
     protected ResourceLocation getEntityTexture(EntityVillager villager) {
         if (usesModernRenderer(villager)) {
-            return VillagerTextureResolver.getBaseTexture(villager.isChild());
+            return VillagerTextureResolver.getBaseTexture();
         }
         return super.getEntityTexture(villager);
     }
@@ -64,14 +65,13 @@ public class RenderModernVillager extends RenderVillager {
             return -1;
         }
         VillagerDataIEEP data = VillagerTradeManager.getData(villager);
+        VillagerProfession profession = villager.isChild() ? VillagerProfession.NONE : data.getProfession();
+        this.outfitModel
+            .setHatVisible(pass != 0 || VillagerTextureResolver.isBiomeHatVisible(data.getBiomeType(), profession));
         if (pass == 0) {
-            this.bindTexture(VillagerTextureResolver.getBiomeTexture(data.getBiomeType(), villager.isChild()));
+            this.bindTexture(VillagerTextureResolver.getBiomeTexture(data.getBiomeType()));
             return 1;
         }
-        if (villager.isChild()) {
-            return -1;
-        }
-        VillagerProfession profession = data.getProfession();
         if (pass == 1) {
             if (profession == VillagerProfession.NONE) {
                 return -1;

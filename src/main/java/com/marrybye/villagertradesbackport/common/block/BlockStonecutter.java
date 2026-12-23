@@ -3,7 +3,6 @@ package com.marrybye.villagertradesbackport.common.block;
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.client.renderer.texture.IIconRegister;
-import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
@@ -13,6 +12,7 @@ import net.minecraft.world.World;
 
 import com.marrybye.villagertradesbackport.VillagerTradesBackport;
 import com.marrybye.villagertradesbackport.common.inventory.ModGuiHandler;
+import com.marrybye.villagertradesbackport.common.item.ModCreativeTab;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -36,7 +36,7 @@ public class BlockStonecutter extends Block {
         this.setResistance(3.5F);
         this.setStepSound(soundTypeStone);
         this.setBlockName("villagertradesbackport.stonecutter");
-        this.setCreativeTab(CreativeTabs.tabDecorations);
+        this.setCreativeTab(ModCreativeTab.INSTANCE);
         this.setBlockBounds(0.0F, 0.0F, 0.0F, 1.0F, 9.0F / 16.0F, 1.0F);
         this.setLightOpacity(0);
     }

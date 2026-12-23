@@ -29,7 +29,6 @@ public final class StonecutterRecipes {
         add(new ItemStack(Blocks.stone), new ItemStack(Blocks.stone_slab, 2, 0));
         add(new ItemStack(Blocks.stone), new ItemStack(Blocks.stone_slab, 2, 5));
         add(new ItemStack(Blocks.stone), new ItemStack(Blocks.stone_brick_stairs, 1, 0));
-        add(new ItemStack(Blocks.stone), new ItemStack(Blocks.stone_slab, 2, 5));
 
         add(new ItemStack(Blocks.cobblestone), new ItemStack(Blocks.stone_slab, 2, 3));
         add(new ItemStack(Blocks.cobblestone), new ItemStack(Blocks.stone_stairs));

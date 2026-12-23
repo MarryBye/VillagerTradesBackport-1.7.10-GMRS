@@ -52,11 +52,15 @@ Where 1.7.10 has no equivalent API or content, the closest 1.7.10 behavior is us
 - All eleven modern workstation blocks are available: lectern, grindstone, composter, blast furnace, smoker, barrel,
   stonecutter, cartography table, loom, smithing table and fletching table, plus vanilla brewing stand and cauldron.
 - Each own block can be disabled in the config, or disabled automatically when Et Futurum Requiem provides an analog.
+  Blocks that mod does not provide (lectern, grindstone) stay available, so no profession loses its workstation.
 - Per-profession workstation lists can be overridden with `modid:blockname` or `modid:blockname@meta` entries.
 - The workstation registry is built once in postInit into O(1) block/metadata maps; no string or registry lookups happen
   in villager ticks.
 - A per-dimension `WorldSavedData` POI index groups workstations by chunk, persists ownership and is maintained by block
   place/break events with a slow incremental chunk scanner for pre-generated villages. Queries never force-load chunks.
+  Sections are scanned again every 6000 ticks, so workstations placed by commands or other mods are found as well.
+- A villager that cannot reach a workstation skips it for 2400 ticks and tries the next one. Workstations whose owner no
+  longer exists are released, and a cured villager only gets its old workstation back when nobody took it over.
 - Unemployed adult villagers prioritize claiming a free workstation: the claim AI runs above social, play and wander
   tasks and claims a workstation immediately when already next to it. Fresh 1.7.10 villagers with 0 XP switch to the
   claimed workstation profession and get two unique tier 1 trades; if no workstation is available they keep their
@@ -65,16 +69,15 @@ Where 1.7.10 has no equivalent API or content, the closest 1.7.10 behavior is us
   looks for another matching workstation.
 - The lectern reads written and writable books and outputs a comparator signal; the grindstone repairs and disenchants;
   the composter uses the 26.4 open-frame cuboid model with compost level textures and produces bone meal at level 8;
-  the blast furnace and smoker smelt ores and food at 2x speed with lit states, player-facing fronts and MBUI screens;
+  the blast furnace and smoker smelt ores and food at 2x speed and half the burn time per fuel, with lit states, player-facing fronts and MBUI screens;
   the barrel has 27 slots and opens under solid blocks; the stonecutter uses the 26.4 9px base and animated saw blade
-  model and cuts stone recipes; the cartography table copies, scales and locks maps; the loom recolors wool and
-  banners; the smithing table repairs and combines damaged gear; the fletching table is an oriented workstation block.
+  model and cuts stone recipes; the cartography table copies, scales and locks maps (scaling and locking create a new map); the loom weaves banner patterns; the smithing table upgrades diamond gear to Et Futurum Requiem netherite gear and has no use without that mod; the fletching table is an oriented workstation block.
 
 ## Restocking, demand and AI
 
 - Villagers walk next to their claimed workstation during work hours (2000-9000) and restock up to `restocksPerDay`
   times per day, with the 1.14+ 2400-tick interval between restocks. Open trade screens receive the refreshed uses and
-  prices without reconnecting.
+  prices without reconnecting. Villagers that fled more than 32 blocks from their workstation walk back.
 - A restock updates demand with the 1.14+ formula `max(0, demand + 2 * toolUses - maxTradeUses)` and resets tool uses.
 - Demand and per-player special price modifiers are applied to the effective cost of the first buy item, clamped to
   1..64.
@@ -98,20 +101,64 @@ Where 1.7.10 has no equivalent API or content, the closest 1.7.10 behavior is us
 
 - A per-dimension persistent `RaidManager` stores active raids, village center, omen level, waves, raiders, heroes,
   timers and status across restarts.
-- Killing configured entity registry names grants Bad Omen; entering a village with Bad Omen starts or extends a raid and
-  consumes the effect.
-- Wave counts derive from difficulty and omen level (3, 5 or 7 base, bonus wave for higher omen, clamped to the
-  configurable 3..7 range). Enemies come from a configurable registry-name pool with equipped vanilla fallbacks,
-  captain naming and potion buffs.
-- Victory after all waves awards Hero of the Village with the raid omen level and plays celebration sounds; defeat occurs
-  when all villagers in the raid radius are gone.
-- The client raid bar overlay uses MBUI components and shows remaining raiders, wave preparation, victory or defeat.
-- `enableRaids = false` disables the whole mechanic.
+- Captains always give Bad Omen when a player kills them, other illagers with a chance of `illagerBadOmenChance` (10 %).
+  Raiders of a running raid never do. `badOmenSourceEntities` adds further entity names.
+- Entering a village with Bad Omen starts a raid or strengthens the one that is already running, and consumes the effect.
+- 3, 5 or 7 waves on Easy, Normal or Hard (configurable) plus one more from Bad Omen II on. Waves consist of pillagers,
+  vindicators, evokers, witches and ravagers in the 26.4 numbers, with ravager riders, a captain per wave and enchanted
+  weapons for higher omen levels. `raidSizePercent` scales them.
+- Any number of raids can run at the same time. A raid freezes while its village is not loaded or nobody is in the
+  dimension and continues afterwards. Raiders never despawn; those more than 112 blocks away leave the raid.
+- After victory everyone who killed a raider gets Hero of the Village with the raid omen level. The raid is lost when no
+  villager is left within 64 blocks, and the raiders celebrate.
+- As in 26.4, a raid ends without a result after 48000 active ticks or on Peaceful.
+- The red raid bar shows the health of the wave, the last raiders, victory or defeat. A horn announces every wave.
+- Pillager patrols with a captain appear from the sixth day (`enablePatrols`).
+- `enableRaids = false` disables raids and Bad Omen.
+
+## Illagers and their items
+
+- Pillager (crossbow), vindicator (iron axe, breaks doors in raids, "Johnny"), evoker (fangs and vexes, recolours blue
+  sheep), vex and ravager (roar, tramples leaves and crops) with 26.4 models, textures, sounds, health and drops. Each
+  has a spawn egg in the 1.7.10 style.
+- Crossbow with charging, Quick Charge and Multishot; enchantment IDs are configurable or allocated automatically.
+- Totem of Undying from evokers: saves from death with the 26.4 effects, animation, particles and sound. It works in the
+  hand, in the off hand of Backhand and, with `totemFromInventory`, anywhere in the inventory.
+- Crossbow, totem and banners of Et Futurum Requiem replace ours when that mod registers them. Its totem gets the
+  animation it lacks.
+
+## Banners
+
+- Sixteen banners with crafting, copying, standing and wall placement, and washing in a cauldron. The loom weaves up to
+  six layers; creeper, skull, flower, thing, globe, masoned and bordure patterns need their pattern item.
+- The ominous banner is worn and dropped by captains and hangs at outposts.
+- The item format is the one of Et Futurum Requiem (`BlockEntityTag`), which Combat Backport shields read as well.
+
+## Bell
+
+- Placed on the ground, below a ceiling, on a wall or between two walls. It rings when a player hits the bell itself,
+  when an arrow hits it and with a redstone signal.
+- When raiders are within 32 blocks the bell resonates, and two seconds later every raider within 48 blocks gets an
+  outline that is visible through walls for three seconds.
+- As in 26.4 it has no recipe: armorers, toolsmiths and weaponsmiths sell it for 36 emeralds.
+- Et Futurum Requiem has no bell so far. If it adds one, `disableOwnBlocksWithEtFuturum` or `enableBell = false` lets
+  the villagers sell that one instead.
+
+## Woodland mansions and pillager outposts
+
+- Woodland mansions generate in roofed forests with the 26.4 layout and templates: three floors, secret rooms, chests,
+  vindicators and evokers.
+- Pillager outposts generate in deserts, plains, savannas, taigas, snowy plains and mountains away from villages, with
+  a tower, tents, targets, log piles and cages with iron golems. Only pillagers spawn there as monsters, also by day,
+  and no more once `outpostPillagerLimit` (10) of them are around. They leave a caged golem alone until it gets out.
+- Both can be disabled, and `mansionSpacing` and `outpostSpacing` set the distance. They appear in new chunks only and
+  not in superflat worlds. A structure at the border of an explored area can be cut off there.
 
 ## Biome skins and Trade Rebalance
 
-- Managed villagers render in layers from the 26.4 entity villager textures: adult and baby base bodies, seven biome
-  outfits plus baby biome outfits, profession outfits and five level badges. 1.7.10 biomes map to the 26.4 types,
+- Managed villagers render in layers from the 26.4 entity villager textures: base body, seven biome
+  outfits, profession outfits with hats and five level badges. Children use the adult model and textures at half size,
+  as in 1.21.1 and earlier. 1.7.10 biomes map to the 26.4 types,
   including snowy taiga to snow, mesa/badlands to desert and extreme hills/windswept to taiga. Non-customizable modded
   villagers (Tinkers' Construct, Thaumcraft, Neorism converted villagers, etc.) delegate to the previous renderer or
   vanilla `VillagerRegistry` skins.
@@ -135,10 +182,26 @@ Where 1.7.10 has no equivalent API or content, the closest 1.7.10 behavior is us
 | Village Names | soft bridge using its API and late mixins; villages spawn normal villagers, names and custom professions are preserved, no config mutation, and our villager renderer takes precedence unless `delegateSkinsToVillageNames` is enabled |
 | Et Futurum Requiem | actual EFR items in matching trades (mutton, rabbit, beetroot, sweet berries, suspicious stew, lantern, banners, tipped arrow NBT, stone metadata 1..6, workstation blocks and analog detection); absent EFR items use documented vanilla fallbacks |
 | Tinkers' Construct | custom villagers keep their own trades and renderer |
-| Neorism | converted vampire villagers are excluded from management and keep their unique trades and faction-gated interaction; hunter villages use normal villagers with Neorism's faction restrictions; Neorism items also appear in matching profession trades when installed |
-| Aqua Acrobatics | optional dried kelp block trade when present |
+| Neorism | converted vampire villagers are excluded from management and keep their unique trades and faction-gated interaction; hunter villages use normal villagers with Neorism's faction restrictions; Neorism items also appear in matching profession trades when installed; hunters get 15% off emerald prices in villages held by their faction |
+| Oceans And Caves | optional dried kelp block trade when present |
 
-Notable 1.7.10 adaptations: villager biome types are derived from vanilla biome names/temperature; raid enemies use a
-configurable pool with equipped vanilla fallbacks because illagers do not exist in 1.7.10; Trade Rebalance missing
-enchantments use vanilla 1.7.10 equivalents while preserving costs; the loom provides a basic recoloring interface and
-the smithing table combines/repairs damaged gear; the cartography map lock flag stops map updates via a mixin.
+Notable 1.7.10 adaptations: villager biome types are derived from vanilla biome names/temperature; Trade Rebalance missing
+enchantments use vanilla 1.7.10 equivalents while preserving costs; the smithing table uses the template-free 1.16-1.19 netherite upgrade; the cartography map lock flag stops map updates via
+a mixin; the writable book trade asks for one book instead of two
+because books do not stack; prices never exceed one stack of the requested item. Trades match item variants (metadata),
+ignore wear, and compare NBT only when the trade asks for it.
+
+Illager content differs from 26.4 where 1.7.10 has no counterpart:
+
+- Crossbows shoot arrows only; firework rockets as ammunition and Piercing are left out. Illusioners are left out.
+- Flow, Guster and Snout patterns are left out, and so are allays in cages and mansions.
+- Villages are the door villages of 1.7.10 plus claimed workstations, because there are no beds as points of interest.
+- Villagers flee from raiders but do not hide or ring bells.
+- Outposts are about four times as frequent as in 26.4 (`outpostSpacing` 16 instead of 32 chunks): one per area of
+  roughly 1000 x 1000 blocks on land.
+- The number of pillagers at an outpost is limited, because monsters of 1.7.10 spawn faster than those of 26.4.
+- The bell does not answer thrown items, explosions, or villagers; the outline is always white.
+- The ground around an outpost is not smoothed; gaps below its buildings are filled with cobblestone.
+- Cartographers do not sell the woodland explorer map; the Master trade of 26.4 with the globe pattern is present.
+- Dark oak and birch fences and doors in structures are oak without Et Futurum Requiem, and chest loot that does not
+  exist in 1.7.10 is skipped.

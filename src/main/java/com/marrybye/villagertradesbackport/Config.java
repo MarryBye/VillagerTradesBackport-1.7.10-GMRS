@@ -18,6 +18,8 @@ public class Config {
     private static final String CATEGORY_REPUTATION = "reputation";
     private static final String CATEGORY_RAIDS = "raids";
     private static final String CATEGORY_POTIONS = "potions";
+    private static final String CATEGORY_STRUCTURES = "structures";
+    private static final String CATEGORY_ENCHANTMENTS = "enchantments";
 
     public static Configuration configuration;
 
@@ -57,6 +59,7 @@ public class Config {
     public static boolean enableLoom = true;
     public static boolean enableSmithingTable = true;
     public static boolean enableFletchingTable = true;
+    public static boolean enableBell = true;
 
     /** Disable every own workstation block when the matching Et Futurum Requiem block is installed. */
     public static boolean disableOwnBlocksWithEtFuturum = false;
@@ -75,12 +78,35 @@ public class Config {
 
     // --- Raids ---
     public static boolean enableRaids = true;
-    public static int raidWavesMin = 3;
-    public static int raidWavesMax = 7;
-    public static int raidEnemiesPerWave = 4;
-    public static String[] raidEnemyPool = new String[] { "minecraft:zombie", "minecraft:skeleton",
-        "minecraft:spider" };
-    public static String[] badOmenSourceEntities = new String[] { "minecraft:zombie" };
+    /** Regular waves per difficulty; Bad Omen above level I adds one more. */
+    public static int raidWavesEasy = 3;
+    public static int raidWavesNormal = 5;
+    public static int raidWavesHard = 7;
+    /** Size of every wave in percent of the vanilla composition. */
+    public static int raidSizePercent = 100;
+    /** Send pillager patrols to players from the sixth day on. */
+    public static boolean enablePatrols = true;
+    /** Chance in percent that an ordinary illager killed outside a raid gives Bad Omen; captains always do. */
+    public static int illagerBadOmenChance = 10;
+    public static String[] badOmenSourceEntities = new String[0];
+
+    // --- Illager structures ---
+    public static boolean enableMansions = true;
+    /** Average distance between woodland mansions in chunks. */
+    public static int mansionSpacing = 80;
+    public static boolean enableOutposts = true;
+    /** Average distance between pillager outposts in chunks. */
+    public static int outpostSpacing = 16;
+    /** Pillagers around an outpost at which no further ones spawn. */
+    public static int outpostPillagerLimit = 10;
+
+    // --- Totem of Undying ---
+    /** Let a totem anywhere in the inventory save the player instead of only one held in a hand. */
+    public static boolean totemFromInventory = false;
+
+    // --- Enchantments ---
+    public static int quickChargeEnchantmentId = -1;
+    public static int multishotEnchantmentId = -1;
 
     // --- Potions ---
     public static int badOmenPotionId = -1;
@@ -195,6 +221,7 @@ public class Config {
         enableLoom = blockFlag("enableLoom", enableLoom);
         enableSmithingTable = blockFlag("enableSmithingTable", enableSmithingTable);
         enableFletchingTable = blockFlag("enableFletchingTable", enableFletchingTable);
+        enableBell = blockFlag("enableBell", enableBell);
         disableOwnBlocksWithEtFuturum = configuration.getBoolean(
             "disableOwnBlocksWithEtFuturum",
             CATEGORY_BLOCKS,
@@ -243,25 +270,69 @@ public class Config {
             CATEGORY_RAIDS,
             enableRaids,
             "Enable village raids and the Hero of the Village effect.");
-        raidWavesMin = configuration
-            .getInt("raidWavesMin", CATEGORY_RAIDS, raidWavesMin, 3, 7, "Minimum raid wave count.");
-        raidWavesMax = configuration
-            .getInt("raidWavesMax", CATEGORY_RAIDS, raidWavesMax, 3, 7, "Maximum raid wave count.");
-        if (raidWavesMax < raidWavesMin) {
-            raidWavesMax = raidWavesMin;
-        }
-        raidEnemiesPerWave = configuration
-            .getInt("raidEnemiesPerWave", CATEGORY_RAIDS, raidEnemiesPerWave, 1, 20, "Raiders spawned per wave.");
-        raidEnemyPool = configuration.getStringList(
-            "raidEnemyPool",
+        raidWavesEasy = wavesOption("raidWavesEasy", raidWavesEasy, "easy");
+        raidWavesNormal = wavesOption("raidWavesNormal", raidWavesNormal, "normal");
+        raidWavesHard = wavesOption("raidWavesHard", raidWavesHard, "hard");
+        raidSizePercent = configuration.getInt(
+            "raidSizePercent",
             CATEGORY_RAIDS,
-            raidEnemyPool,
-            "Entity registry names used as raid wave enemies; modded raiders are supported.");
+            raidSizePercent,
+            25,
+            400,
+            "Size of every raid wave in percent of the vanilla composition.");
+        enablePatrols = configuration.getBoolean(
+            "enablePatrols",
+            CATEGORY_RAIDS,
+            enablePatrols,
+            "Send pillager patrols to players in the overworld from the sixth day on.");
+        illagerBadOmenChance = configuration.getInt(
+            "illagerBadOmenChance",
+            CATEGORY_RAIDS,
+            illagerBadOmenChance,
+            0,
+            100,
+            "Chance in percent that an illager killed outside a raid gives Bad Omen. Captains always give it.");
         badOmenSourceEntities = configuration.getStringList(
             "badOmenSourceEntities",
             CATEGORY_RAIDS,
             badOmenSourceEntities,
-            "Entity registry names that grant Bad Omen to the killer.");
+            "Additional entity registry names that always grant Bad Omen to the killer.");
+
+        enableMansions = configuration.getBoolean(
+            "enableMansions",
+            CATEGORY_STRUCTURES,
+            enableMansions,
+            "Generate woodland mansions in roofed forests.");
+        mansionSpacing = configuration.getInt(
+            "mansionSpacing",
+            CATEGORY_STRUCTURES,
+            mansionSpacing,
+            30,
+            500,
+            "Average distance between woodland mansions in chunks.");
+        enableOutposts = configuration
+            .getBoolean("enableOutposts", CATEGORY_STRUCTURES, enableOutposts, "Generate pillager outposts.");
+        outpostSpacing = configuration.getInt(
+            "outpostSpacing",
+            CATEGORY_STRUCTURES,
+            outpostSpacing,
+            12,
+            500,
+            "Average distance between pillager outposts in chunks.");
+        outpostPillagerLimit = configuration.getInt(
+            "outpostPillagerLimit",
+            CATEGORY_STRUCTURES,
+            outpostPillagerLimit,
+            1,
+            70,
+            "No more pillagers spawn in an outpost while this many are around it.");
+        totemFromInventory = configuration.getBoolean(
+            "totemFromInventory",
+            CATEGORY_GENERAL,
+            totemFromInventory,
+            "Let a Totem of Undying work from any inventory slot instead of only from a hand.");
+        quickChargeEnchantmentId = enchantmentIdOption("quickChargeEnchantmentId", quickChargeEnchantmentId);
+        multishotEnchantmentId = enchantmentIdOption("multishotEnchantmentId", multishotEnchantmentId);
 
         badOmenPotionId = configuration.getInt(
             "badOmenPotionId",
@@ -289,6 +360,34 @@ public class Config {
             CATEGORY_BLOCKS,
             current,
             "Register the " + name.replace("enable", "") + " workstation block.");
+    }
+
+    private static int wavesOption(String name, int current, String difficulty) {
+        return configuration
+            .getInt(name, CATEGORY_RAIDS, current, 1, 7, "Regular raid waves on " + difficulty + " difficulty.");
+    }
+
+    private static int enchantmentIdOption(String name, int current) {
+        return configuration
+            .getInt(name, CATEGORY_ENCHANTMENTS, current, -1, 255, "Enchantment id, or -1 to auto-select a free id.");
+    }
+
+    /** Stores automatically selected ids so that they stay the same when the mod set changes. */
+    public static void saveAllocatedIds() {
+        if (configuration == null) {
+            return;
+        }
+        configuration.get(CATEGORY_POTIONS, "badOmenPotionId", -1)
+            .set(badOmenPotionId);
+        configuration.get(CATEGORY_POTIONS, "heroOfVillagePotionId", -1)
+            .set(heroOfVillagePotionId);
+        configuration.get(CATEGORY_ENCHANTMENTS, "quickChargeEnchantmentId", -1)
+            .set(quickChargeEnchantmentId);
+        configuration.get(CATEGORY_ENCHANTMENTS, "multishotEnchantmentId", -1)
+            .set(multishotEnchantmentId);
+        if (configuration.hasChanged()) {
+            configuration.save();
+        }
     }
 
     public static void save() {
@@ -335,6 +434,8 @@ public class Config {
             .set(enableSmithingTable);
         configuration.get(CATEGORY_BLOCKS, "enableFletchingTable", true)
             .set(enableFletchingTable);
+        configuration.get(CATEGORY_BLOCKS, "enableBell", true)
+            .set(enableBell);
         configuration.get(CATEGORY_BLOCKS, "disableOwnBlocksWithEtFuturum", false)
             .set(disableOwnBlocksWithEtFuturum);
 
@@ -363,24 +464,40 @@ public class Config {
 
         configuration.get(CATEGORY_RAIDS, "enableRaids", true)
             .set(enableRaids);
-        configuration.get(CATEGORY_RAIDS, "raidWavesMin", 3)
-            .set(raidWavesMin);
-        configuration.get(CATEGORY_RAIDS, "raidWavesMax", 7)
-            .set(raidWavesMax);
-        configuration.get(CATEGORY_RAIDS, "raidEnemiesPerWave", 4)
-            .set(raidEnemiesPerWave);
-        configuration
-            .get(
-                CATEGORY_RAIDS,
-                "raidEnemyPool",
-                new String[] { "minecraft:zombie", "minecraft:skeleton", "minecraft:spider" })
-            .setValues(raidEnemyPool != null ? raidEnemyPool : new String[0]);
-        configuration.get(CATEGORY_RAIDS, "badOmenSourceEntities", new String[] { "minecraft:zombie" })
+        configuration.get(CATEGORY_RAIDS, "raidWavesEasy", 3)
+            .set(raidWavesEasy);
+        configuration.get(CATEGORY_RAIDS, "raidWavesNormal", 5)
+            .set(raidWavesNormal);
+        configuration.get(CATEGORY_RAIDS, "raidWavesHard", 7)
+            .set(raidWavesHard);
+        configuration.get(CATEGORY_RAIDS, "raidSizePercent", 100)
+            .set(raidSizePercent);
+        configuration.get(CATEGORY_RAIDS, "enablePatrols", true)
+            .set(enablePatrols);
+        configuration.get(CATEGORY_RAIDS, "illagerBadOmenChance", 10)
+            .set(illagerBadOmenChance);
+        configuration.get(CATEGORY_STRUCTURES, "enableMansions", true)
+            .set(enableMansions);
+        configuration.get(CATEGORY_STRUCTURES, "mansionSpacing", 80)
+            .set(mansionSpacing);
+        configuration.get(CATEGORY_STRUCTURES, "enableOutposts", true)
+            .set(enableOutposts);
+        configuration.get(CATEGORY_STRUCTURES, "outpostSpacing", 16)
+            .set(outpostSpacing);
+        configuration.get(CATEGORY_STRUCTURES, "outpostPillagerLimit", 10)
+            .set(outpostPillagerLimit);
+        configuration.get(CATEGORY_GENERAL, "totemFromInventory", false)
+            .set(totemFromInventory);
+        configuration.get(CATEGORY_RAIDS, "badOmenSourceEntities", new String[0])
             .setValues(badOmenSourceEntities != null ? badOmenSourceEntities : new String[0]);
         configuration.get(CATEGORY_POTIONS, "badOmenPotionId", -1)
             .set(badOmenPotionId);
         configuration.get(CATEGORY_POTIONS, "heroOfVillagePotionId", -1)
             .set(heroOfVillagePotionId);
+        configuration.get(CATEGORY_ENCHANTMENTS, "quickChargeEnchantmentId", -1)
+            .set(quickChargeEnchantmentId);
+        configuration.get(CATEGORY_ENCHANTMENTS, "multishotEnchantmentId", -1)
+            .set(multishotEnchantmentId);
 
         configuration.save();
         com.marrybye.villagertradesbackport.common.trade.WorkstationRegistry.rebuild();

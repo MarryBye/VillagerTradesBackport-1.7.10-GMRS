@@ -22,12 +22,16 @@ import com.marrybye.villagertradesbackport.mixins.AccessorEntityVillager;
 public class EntityAIWorkAtStation extends EntityAIBase {
 
     private static final double WORK_DISTANCE_SQ = 6.25D;
+    /** Villagers that fled farther than this return even without anything to restock. */
+    private static final double FAR_FROM_WORK_SQ = 32.0D * 32.0D;
     private static final long WORK_START = 2000L;
     private static final long WORK_END = 9000L;
     private static final long RESTOCK_COOLDOWN = 2400L;
 
     private final EntityVillager villager;
     private int nextAttemptTick;
+    /** Only walking back to the workplace, not restocking. */
+    private boolean returning;
     private int ticksTrying;
     private int stuckTicks;
     private int jobX;
@@ -90,7 +94,8 @@ public class EntityAIWorkAtStation extends EntityAIBase {
             this.scheduleRetry(100, 200);
             return false;
         }
-        if (data.getRestocksToday() >= Config.restocksPerDay) {
+        this.returning = this.isFarFromWork(data);
+        if (!this.returning && data.getRestocksToday() >= Config.restocksPerDay) {
             this.scheduleRetry(200, 320);
             return false;
         }
@@ -99,12 +104,13 @@ public class EntityAIWorkAtStation extends EntityAIBase {
             this.scheduleRetry(60, 100);
             return false;
         }
-        if (data.getRestocksToday() > 0 && worldTime <= data.getLastRestockTick() + RESTOCK_COOLDOWN) {
+        if (!this.returning && data.getRestocksToday() > 0
+            && worldTime <= data.getLastRestockTick() + RESTOCK_COOLDOWN) {
             this.scheduleRetry(60, 100);
             return false;
         }
         MerchantRecipeList buyList = ((AccessorEntityVillager) this.villager).getBuyingList();
-        if (buyList == null || !VillagerTradeManager.needsRestock(buyList)) {
+        if (!this.returning && (buyList == null || !VillagerTradeManager.needsRestock(buyList))) {
             this.scheduleRetry(160, 260);
             return false;
         }
@@ -131,6 +137,12 @@ public class EntityAIWorkAtStation extends EntityAIBase {
         this.ticksTrying = 0;
         this.stuckTicks = 0;
         return true;
+    }
+
+    private boolean isFarFromWork(VillagerDataIEEP data) {
+        return data.isJobSiteInCurrentDimension()
+            && this.villager.getDistanceSq(data.getJobSiteX(), data.getJobSiteY(), data.getJobSiteZ())
+                > FAR_FROM_WORK_SQ;
     }
 
     private void tryShareGossip() {
@@ -161,6 +173,9 @@ public class EntityAIWorkAtStation extends EntityAIBase {
             return false;
         }
         if (this.villager.getDistanceSq(this.jobX + 0.5D, this.jobY + 0.5D, this.jobZ + 0.5D) <= WORK_DISTANCE_SQ) {
+            return true;
+        }
+        if (WorkstationPath.moveCloser(this.villager, this.jobX, this.jobY, this.jobZ)) {
             return true;
         }
         int[][] neighbours = new int[][] { { this.jobX + 1, this.jobY, this.jobZ },
@@ -198,6 +213,9 @@ public class EntityAIWorkAtStation extends EntityAIBase {
             || VillagerTradeManager.isTradeLocked(this.villager)) {
             return false;
         }
+        if (this.returning && WorkstationPath.isInRange(this.villager, this.jobX, this.jobY, this.jobZ)) {
+            return false;
+        }
         if (this.villager.getDistanceSq(this.jobX + 0.5D, this.jobY + 0.5D, this.jobZ + 0.5D) <= WORK_DISTANCE_SQ) {
             VillagerTradeManager.restockAtWorkstation(this.villager, this.jobX, this.jobY, this.jobZ);
             return false;
@@ -207,6 +225,9 @@ public class EntityAIWorkAtStation extends EntityAIBase {
         }
         if (this.villager.getNavigator()
             .noPath()) {
+            if (WorkstationPath.moveCloser(this.villager, this.jobX, this.jobY, this.jobZ)) {
+                return true;
+            }
             if (++this.stuckTicks > 80) {
                 return false;
             }

@@ -1,10 +1,15 @@
 package com.marrybye.villagertradesbackport.client.gui;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Gui;
+import net.minecraft.entity.boss.BossStatus;
+import net.minecraft.util.MathHelper;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.StatCollector;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
 
-import com.marrybye.mbui.ui.UiPanel;
+import org.lwjgl.opengl.GL11;
+
 import com.marrybye.mbui.ui.UiText;
 import com.marrybye.villagertradesbackport.client.ClientRaidState;
 import com.marrybye.villagertradesbackport.common.raid.Raid;
@@ -13,85 +18,77 @@ import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
+/** Red raid boss bar of 26.4 BossHealthOverlay. */
 @SideOnly(Side.CLIENT)
 public class GuiRaidBarOverlay {
 
+    private static final ResourceLocation BACKGROUND = new ResourceLocation(
+        "villagertradesbackport",
+        "textures/gui/sprites/boss_bar/red_background.png");
+    private static final ResourceLocation PROGRESS = new ResourceLocation(
+        "villagertradesbackport",
+        "textures/gui/sprites/boss_bar/red_progress.png");
     private static final int BAR_WIDTH = 182;
     private static final int BAR_HEIGHT = 5;
-    private static final int BACKGROUND = 0x80000000;
-    private static final int BACKGROUND_BORDER = 0xFF000000;
-    private static final int FILL = 0xFFB31B1B;
+    private static final int BAR_Y = 12;
+    /** Distance between two boss bars. */
+    private static final int BAR_SPACING = 19;
 
-    private final UiPanel background = new UiPanel();
-    private final UiPanel fill = new UiPanel();
     private final UiText title = new UiText("").setColor(0xFFFFFFFF)
         .setShadow(true);
 
     @SubscribeEvent
     public void onRenderOverlay(RenderGameOverlayEvent.Post event) {
-        if (event.type != RenderGameOverlayEvent.ElementType.ALL || !ClientRaidState.visible) {
+        Raid.Status status = ClientRaidState.status;
+        if (event.type != RenderGameOverlayEvent.ElementType.ALL || status == null) {
             return;
         }
         Minecraft mc = Minecraft.getMinecraft();
-        if (mc == null || mc.thePlayer == null || mc.gameSettings == null) {
+        if (mc.thePlayer == null) {
             return;
         }
         int screenWidth = event.resolution.getScaledWidth();
-        int barX = (screenWidth - BAR_WIDTH) / 2;
-        int barY = 16;
+        int x = (screenWidth - BAR_WIDTH) / 2;
+        int y = BAR_Y + (BossStatus.bossName != null && BossStatus.statusBarTime > 0 ? BAR_SPACING : 0);
 
-        String text;
-        float progress;
-        if (ClientRaidState.status == Raid.Status.VICTORY.ordinal()) {
-            text = StatCollector.translateToLocal("raid.villagertradesbackport.victory");
-            progress = 0.0F;
-        } else if (ClientRaidState.status == Raid.Status.LOSS.ordinal()) {
-            text = StatCollector.translateToLocal("raid.villagertradesbackport.defeat");
-            progress = 0.0F;
-        } else if (ClientRaidState.remainingRaiders > 0) {
-            text = StatCollector.translateToLocalFormatted(
-                "raid.villagertradesbackport.wave_remaining",
-                Math.max(1, ClientRaidState.currentWave),
-                Math.max(1, ClientRaidState.totalWaves),
-                ClientRaidState.remainingRaiders);
-            float total = Math.max(1.0F, ClientRaidState.waveTotal);
-            progress = Math.max(0.0F, Math.min(1.0F, ClientRaidState.remainingRaiders / total));
-        } else {
-            int nextWave = Math.min(Math.max(1, ClientRaidState.totalWaves), ClientRaidState.currentWave + 1);
-            text = StatCollector.translateToLocalFormatted(
-                "raid.villagertradesbackport.preparing",
-                nextWave,
-                Math.max(1, ClientRaidState.totalWaves));
-            progress = Math.max(0.0F, Math.min(1.0F, (300 - ClientRaidState.cooldownTicks) / 300.0F));
+        GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_CURRENT_BIT);
+        GL11.glEnable(GL11.GL_BLEND);
+        GL11.glDisable(GL11.GL_LIGHTING);
+        GL11.glDisable(GL11.GL_DEPTH_TEST);
+        GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+        drawBar(mc, BACKGROUND, x, y, BAR_WIDTH);
+        int filled = MathHelper
+            .ceiling_float_int(MathHelper.clamp_float(ClientRaidState.progress, 0.0F, 1.0F) * BAR_WIDTH);
+        if (filled > 0) {
+            drawBar(mc, PROGRESS, x, y, filled);
         }
-
-        int textWidth = mc.fontRenderer.getStringWidth(text);
+        String text = getTitle(status);
         this.title.setText(text);
-        this.title.x = (screenWidth - textWidth) / 2;
-        this.title.y = 4;
+        this.title.x = (screenWidth - mc.fontRenderer.getStringWidth(text)) / 2;
+        this.title.y = y - 9;
         this.title.render(event.mouseX, event.mouseY);
+        GL11.glPopAttrib();
+    }
 
-        this.background.x = barX;
-        this.background.y = barY;
-        this.background.width = BAR_WIDTH;
-        this.background.height = BAR_HEIGHT;
-        this.background.setFill(BACKGROUND);
-        this.background.setBorder(BACKGROUND_BORDER);
-        this.background.setPadding(0);
-        this.background.setClip(false);
-        this.background.render(event.mouseX, event.mouseY);
+    private static void drawBar(Minecraft mc, ResourceLocation texture, int x, int y, int width) {
+        mc.getTextureManager()
+            .bindTexture(texture);
+        Gui.func_146110_a(x, y, 0.0F, 0.0F, width, BAR_HEIGHT, BAR_WIDTH, BAR_HEIGHT);
+    }
 
-        int fillWidth = (int) (BAR_WIDTH * progress);
-        if (fillWidth > 0) {
-            this.fill.x = barX;
-            this.fill.y = barY;
-            this.fill.width = fillWidth;
-            this.fill.height = BAR_HEIGHT;
-            this.fill.setFill(FILL);
-            this.fill.setBorder(FILL);
-            this.fill.setPadding(0);
-            this.fill.setClip(false);
-            this.fill.render(event.mouseX, event.mouseY);
+    private static String getTitle(Raid.Status status) {
+        String raid = StatCollector.translateToLocal("raid.villagertradesbackport.title");
+        switch (status) {
+            case VICTORY:
+                return raid + " - " + StatCollector.translateToLocal("raid.villagertradesbackport.victory");
+            case LOSS:
+                return raid + " - " + StatCollector.translateToLocal("raid.villagertradesbackport.defeat");
+            default:
+                return ClientRaidState.remainingRaiders > 0 ? raid + " - "
+                    + StatCollector.translateToLocalFormatted(
+                        "raid.villagertradesbackport.raiders_remaining",
+                        ClientRaidState.remainingRaiders)
+                    : raid;
         }
     }
 }
