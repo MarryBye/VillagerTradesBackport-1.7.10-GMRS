@@ -51,7 +51,8 @@ Where 1.7.10 has no equivalent API or content, the closest 1.7.10 behavior is us
 
 - All eleven modern workstation blocks are available: lectern, grindstone, composter, blast furnace, smoker, barrel,
   stonecutter, cartography table, loom, smithing table and fletching table, plus vanilla brewing stand and cauldron.
-- Each own block can be disabled in the config, or disabled automatically when Et Futurum Requiem provides an analog.
+- Each own block can be disabled in the config, and by default gives way to the same block of Et Futurum Requiem (`disableOwnBlocksWithEtFuturum`).
+  The stonecutter, cartography table and loom of that mod have no use of their own; they open the screens of this mod.
   Blocks that mod does not provide (lectern, grindstone) stay available, so no profession loses its workstation.
 - Per-profession workstation lists can be overridden with `modid:blockname` or `modid:blockname@meta` entries.
 - The workstation registry is built once in postInit into O(1) block/metadata maps; no string or registry lookups happen
@@ -180,6 +181,7 @@ Where 1.7.10 has no equivalent API or content, the closest 1.7.10 behavior is us
 | MBUI | configuration screen, workstation screens, raid bar and overlay text |
 | UniMixins | mixins for villager/player/zombie/map/recipe/client-network and potion icon hooks; no `@Overwrite` |
 | Village Names | soft bridge using its API and late mixins; villages spawn normal villagers, names and custom professions are preserved, no config mutation, and our villager renderer takes precedence unless `delegateSkinsToVillageNames` is enabled |
+| Combat Backport | the armorer sells its shield; an iron chestplate without that mod |
 | Et Futurum Requiem | actual EFR items in matching trades (mutton, rabbit, beetroot, sweet berries, suspicious stew, lantern, banners, tipped arrow NBT, stone metadata 1..6, workstation blocks and analog detection); absent EFR items use documented vanilla fallbacks |
 | Tinkers' Construct | custom villagers keep their own trades and renderer |
 | Neorism | converted vampire villagers are excluded from management and keep their unique trades and faction-gated interaction; hunter villages use normal villagers with Neorism's faction restrictions; Neorism items also appear in matching profession trades when installed; hunters get 15% off emerald prices in villages held by their faction |

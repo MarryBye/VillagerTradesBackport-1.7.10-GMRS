@@ -10,6 +10,7 @@ import net.minecraft.world.World;
 import net.minecraft.world.storage.MapData;
 
 import com.marrybye.villagertradesbackport.common.block.ModBlocks;
+import com.marrybye.villagertradesbackport.common.inventory.ModGuiHandler;
 
 public class ContainerCartographyTable extends AbstractContainerStation {
 
@@ -52,8 +53,8 @@ public class ContainerCartographyTable extends AbstractContainerStation {
     }
 
     @Override
-    public Block getStationBlock() {
-        return ModBlocks.cartographyTable;
+    protected boolean isStationBlock(Block block) {
+        return ModBlocks.isStation(block, ModBlocks.cartographyTable, ModGuiHandler.GUI_CARTOGRAPHY_TABLE);
     }
 
     @Override

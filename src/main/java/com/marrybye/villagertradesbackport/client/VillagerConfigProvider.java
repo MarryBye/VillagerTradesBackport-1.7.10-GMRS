@@ -185,7 +185,7 @@ public class VillagerConfigProvider implements MbConfigScreenProvider {
             "config.villagertradesbackport.disableOwnBlocksWithEtFuturum.tooltip",
             () -> Config.disableOwnBlocksWithEtFuturum,
             value -> Config.disableOwnBlocksWithEtFuturum = value,
-            false);
+            true);
 
         MbConfigCategory overrides = builder.category(
             workstations,

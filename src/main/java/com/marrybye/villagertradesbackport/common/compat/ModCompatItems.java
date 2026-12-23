@@ -135,7 +135,7 @@ public class ModCompatItems {
     }
 
     public static ItemStack getShield(int count) {
-        return getItemStack("etfuturum", "shield", count, 0, new ItemStack(Items.iron_chestplate, count));
+        return getItemStack("combatbackport", "shield", count, 0, new ItemStack(Items.iron_chestplate, count));
     }
 
     // Et Futurum Requiem stores granite/diorite/andesite and their polished variants in etfuturum:stone metadata 1..6.

@@ -62,7 +62,7 @@ public class Config {
     public static boolean enableBell = true;
 
     /** Disable every own workstation block when the matching Et Futurum Requiem block is installed. */
-    public static boolean disableOwnBlocksWithEtFuturum = false;
+    public static boolean disableOwnBlocksWithEtFuturum = true;
 
     /** Per-profession workstation block lists in modid:blockname or modid:blockname@meta format. */
     public static final Map<VillagerProfession, String[]> workstationOverrides = new EnumMap<VillagerProfession, String[]>(
@@ -226,7 +226,7 @@ public class Config {
             "disableOwnBlocksWithEtFuturum",
             CATEGORY_BLOCKS,
             disableOwnBlocksWithEtFuturum,
-            "Skip registering our own workstation blocks when Et Futurum Requiem provides the same block.");
+            "Skip registering our own workstation blocks when Et Futurum Requiem provides the same block (requires restart). Skipped blocks disappear from existing worlds.");
 
         for (VillagerProfession prof : VillagerProfession.values()) {
             if (!prof.isRealProfession()) {
@@ -436,7 +436,7 @@ public class Config {
             .set(enableFletchingTable);
         configuration.get(CATEGORY_BLOCKS, "enableBell", true)
             .set(enableBell);
-        configuration.get(CATEGORY_BLOCKS, "disableOwnBlocksWithEtFuturum", false)
+        configuration.get(CATEGORY_BLOCKS, "disableOwnBlocksWithEtFuturum", true)
             .set(disableOwnBlocksWithEtFuturum);
 
         for (VillagerProfession prof : VillagerProfession.values()) {

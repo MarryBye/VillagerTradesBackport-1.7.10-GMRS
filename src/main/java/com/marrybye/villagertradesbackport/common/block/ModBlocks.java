@@ -8,6 +8,7 @@ import net.minecraftforge.oredict.ShapedOreRecipe;
 
 import com.marrybye.villagertradesbackport.Config;
 import com.marrybye.villagertradesbackport.VillagerTradesBackport;
+import com.marrybye.villagertradesbackport.common.inventory.ModGuiHandler;
 
 import cpw.mods.fml.common.Loader;
 import cpw.mods.fml.common.registry.GameRegistry;
@@ -190,6 +191,35 @@ public class ModBlocks {
     private static boolean shouldRegister(boolean enabled, String name) {
         return enabled && !(Config.disableOwnBlocksWithEtFuturum && ET_FUTURUM_LOADED
             && GameRegistry.findBlock("etfuturum", name) != null);
+    }
+
+    /**
+     * Et Futurum Requiem has a stonecutter, a cartography table and a loom without any use. When they replace the own
+     * blocks, they open the screens of this mod.
+     *
+     * @return the GUI id of such a block, or 0
+     */
+    public static int getReplacedStationGui(Block block) {
+        if (block == null || !ET_FUTURUM_LOADED) {
+            return 0;
+        }
+        if (stonecutter == null && Config.enableStonecutter
+            && block == GameRegistry.findBlock("etfuturum", "stonecutter")) {
+            return ModGuiHandler.GUI_STONECUTTER;
+        }
+        if (cartographyTable == null && Config.enableCartographyTable
+            && block == GameRegistry.findBlock("etfuturum", "cartography_table")) {
+            return ModGuiHandler.GUI_CARTOGRAPHY_TABLE;
+        }
+        if (loom == null && Config.enableLoom && block == GameRegistry.findBlock("etfuturum", "loom")) {
+            return ModGuiHandler.GUI_LOOM;
+        }
+        return 0;
+    }
+
+    /** Whether the block shows the given screen: the own block, or the one that replaces it. */
+    public static boolean isStation(Block block, Block own, int gui) {
+        return own != null ? block == own : getReplacedStationGui(block) == gui;
     }
 
     public static boolean isOwnBlock(Block block) {

@@ -16,6 +16,7 @@ import com.marrybye.villagertradesbackport.common.banner.BannerPattern;
 import com.marrybye.villagertradesbackport.common.banner.ItemLoomPattern;
 import com.marrybye.villagertradesbackport.common.banner.ModBanners;
 import com.marrybye.villagertradesbackport.common.block.ModBlocks;
+import com.marrybye.villagertradesbackport.common.inventory.ModGuiHandler;
 
 /** Loom of 26.4: banner, dye and an optional pattern item give a banner with one more layer. */
 public class ContainerLoom extends AbstractContainerStation implements ISelectableStation {
@@ -61,8 +62,8 @@ public class ContainerLoom extends AbstractContainerStation implements ISelectab
     }
 
     @Override
-    public Block getStationBlock() {
-        return ModBlocks.loom;
+    protected boolean isStationBlock(Block block) {
+        return ModBlocks.isStation(block, ModBlocks.loom, ModGuiHandler.GUI_LOOM);
     }
 
     @Override

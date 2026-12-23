@@ -57,19 +57,19 @@ public class ModGuiHandler implements IGuiHandler {
             return null;
         }
         if (id == GUI_STONECUTTER) {
-            if (ModBlocks.stonecutter == null || world.getBlock(x, y, z) != ModBlocks.stonecutter) {
+            if (!ModBlocks.isStation(world.getBlock(x, y, z), ModBlocks.stonecutter, GUI_STONECUTTER)) {
                 return null;
             }
             return new ContainerStonecutter(player.inventory, world, x, y, z);
         }
         if (id == GUI_CARTOGRAPHY_TABLE) {
-            if (ModBlocks.cartographyTable == null || world.getBlock(x, y, z) != ModBlocks.cartographyTable) {
+            if (!ModBlocks.isStation(world.getBlock(x, y, z), ModBlocks.cartographyTable, GUI_CARTOGRAPHY_TABLE)) {
                 return null;
             }
             return new ContainerCartographyTable(player.inventory, world, x, y, z);
         }
         if (id == GUI_LOOM) {
-            if (ModBlocks.loom == null || world.getBlock(x, y, z) != ModBlocks.loom) {
+            if (!ModBlocks.isStation(world.getBlock(x, y, z), ModBlocks.loom, GUI_LOOM)) {
                 return null;
             }
             return new ContainerLoom(player.inventory, world, x, y, z);

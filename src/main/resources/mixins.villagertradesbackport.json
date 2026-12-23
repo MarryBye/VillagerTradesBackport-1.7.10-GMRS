@@ -9,6 +9,7 @@
     "AccessorEntityLiving",
     "AccessorEntityVillager",
     "AccessorMerchantRecipe",
+    "MixinBlock",
     "MixinChunkProviderServer",
     "MixinEntityPlayerMP",
     "MixinEntityVillager",

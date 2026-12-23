@@ -100,7 +100,7 @@ public abstract class AbstractContainerStation extends Container {
 
     protected abstract int getResultY();
 
-    protected abstract Block getStationBlock();
+    protected abstract boolean isStationBlock(Block block);
 
     protected abstract boolean acceptsInput(int slot, ItemStack stack);
 
@@ -162,7 +162,7 @@ public abstract class AbstractContainerStation extends Container {
         if (this.worldObj == null || this.worldObj.isRemote) {
             return true;
         }
-        if (this.worldObj.getBlock(this.xCoord, this.yCoord, this.zCoord) != this.getStationBlock()) {
+        if (!this.isStationBlock(this.worldObj.getBlock(this.xCoord, this.yCoord, this.zCoord))) {
             return false;
         }
         return player.getDistanceSq(this.xCoord + 0.5D, this.yCoord + 0.5D, this.zCoord + 0.5D) <= 64.0D;

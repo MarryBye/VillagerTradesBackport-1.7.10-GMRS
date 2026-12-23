@@ -8,6 +8,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.world.World;
 
 import com.marrybye.villagertradesbackport.common.block.ModBlocks;
+import com.marrybye.villagertradesbackport.common.inventory.ModGuiHandler;
 import com.marrybye.villagertradesbackport.common.trade.StonecutterRecipes;
 
 public class ContainerStonecutter extends AbstractContainerStation implements ISelectableStation {
@@ -44,8 +45,8 @@ public class ContainerStonecutter extends AbstractContainerStation implements IS
     }
 
     @Override
-    public Block getStationBlock() {
-        return ModBlocks.stonecutter;
+    protected boolean isStationBlock(Block block) {
+        return ModBlocks.isStation(block, ModBlocks.stonecutter, ModGuiHandler.GUI_STONECUTTER);
     }
 
     @Override

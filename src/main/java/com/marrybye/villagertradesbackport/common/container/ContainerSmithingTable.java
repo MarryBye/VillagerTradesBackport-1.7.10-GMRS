@@ -40,8 +40,8 @@ public class ContainerSmithingTable extends AbstractContainerStation {
     }
 
     @Override
-    public Block getStationBlock() {
-        return ModBlocks.smithingTable;
+    protected boolean isStationBlock(Block block) {
+        return block == ModBlocks.smithingTable;
     }
 
     @Override
