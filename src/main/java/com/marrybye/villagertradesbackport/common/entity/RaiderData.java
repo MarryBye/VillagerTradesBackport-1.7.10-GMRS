@@ -17,6 +17,7 @@ import com.marrybye.villagertradesbackport.common.raid.RaidManager;
 public final class RaiderData {
 
     private static final String RAID_ID = "VTB_RaidId";
+    private static final String LEFT_RAID_ID = "VTB_LeftRaidId";
     private static final String WAVE = "VTB_RaidWave";
     private static final String LEADER = "VTB_PatrolLeader";
     private static final String PATROLLING = "VTB_Patrolling";
@@ -52,6 +53,17 @@ public final class RaiderData {
     public static void leaveRaid(Entity entity) {
         entity.getEntityData()
             .removeTag(RAID_ID);
+    }
+
+    /** Remembers a raid that let the raider go, so that it does not join again a moment later. */
+    public static void setLeftRaid(Entity entity, int raidId) {
+        entity.getEntityData()
+            .setInteger(LEFT_RAID_ID, raidId);
+    }
+
+    public static boolean hasLeftRaid(Entity entity, int raidId) {
+        return entity.getEntityData()
+            .getInteger(LEFT_RAID_ID) == raidId;
     }
 
     /** The raid of the entity while it is still running or celebrating; null otherwise. */

@@ -13,6 +13,7 @@ import java.util.UUID;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityCreature;
+import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -51,6 +52,10 @@ public class RaidManager extends WorldSavedData {
     private static final double MAX_RAIDER_DISTANCE_SQ = 12544.0D;
     private static final int VILLAGE_RADIUS = 64;
     private static final int MISSED_CHECKS_LIMIT = 30;
+    /** 26.4 lets raiders go that did nothing outside the village for 2400 ticks and 30 more checks. */
+    private static final int IDLE_CHECKS_LIMIT = 150;
+    /** A player within this distance can still find the raider. */
+    private static final double IDLE_PLAYER_DISTANCE = 32.0D;
     private static final int LOW_RAIDER_COUNT = 2;
 
     private final Map<Integer, Raid> raids = new HashMap<Integer, Raid>();
@@ -235,6 +240,12 @@ public class RaidManager extends WorldSavedData {
                 this.removeMember(raid, entity);
             } else {
                 member.update(entity);
+                member.idleChecks = this.isIdleOutside(world, entity) ? member.idleChecks + 1 : 0;
+                if (member.idleChecks > IDLE_CHECKS_LIMIT) {
+                    this.removeMember(raid, entity);
+                    RaiderData.setLeftRaid(entity, raid.id);
+                    VillagerTradesBackport.debug("Raid {} goes on without a raider that got stuck", raid.id);
+                }
             }
         }
         for (UUID uuid : missing) {
@@ -246,6 +257,17 @@ public class RaidManager extends WorldSavedData {
         }
     }
 
+    /** A raider without a way to the village would hold up the next wave until the raid times out. */
+    private boolean isIdleOutside(World world, EntityLivingBase entity) {
+        return entity instanceof EntityLiving && ((EntityLiving) entity).getAttackTarget() == null
+            && !VillageLocator.isVillage(
+                world,
+                MathHelper.floor_double(entity.posX),
+                MathHelper.floor_double(entity.posY),
+                MathHelper.floor_double(entity.posZ))
+            && world.getClosestPlayerToEntity(entity, IDLE_PLAYER_DISTANCE) == null;
+    }
+
     private void removeMember(Raid raid, EntityLivingBase entity) {
         raid.members.remove(entity.getUniqueID());
         RaiderData.leaveRaid(entity);
@@ -253,6 +275,9 @@ public class RaidManager extends WorldSavedData {
 
     /** Adds a raider that is already in the world, for example a patrol that walked into the raid. */
     public void joinRaid(Raid raid, EntityLivingBase raider, int wave) {
+        if (RaiderData.hasLeftRaid(raider, raid.id)) {
+            return;
+        }
         Raid.Member member = new Raid.Member(wave);
         member.update(raider);
         raid.members.put(raider.getUniqueID(), member);

@@ -33,6 +33,8 @@ public class Raid {
         double z;
         /** Seconds the raider was missing although the chunk it was last seen in is loaded. */
         int missedChecks;
+        /** Seconds the raider stood outside the village without a target or a player near it. */
+        int idleChecks;
 
         Member(int wave) {
             this.wave = wave;
