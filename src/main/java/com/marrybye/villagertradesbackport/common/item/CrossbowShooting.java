@@ -11,7 +11,7 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.Vec3;
 
-import com.marrybye.villagertradesbackport.common.data.VillagerBiomeType;
+import com.marrybye.villagertradesbackport.api.VillagerBiomeType;
 import com.marrybye.villagertradesbackport.common.entity.EntityRaider;
 
 /** Charging and shooting shared by players and pillagers, port of 26.4 CrossbowItem. */

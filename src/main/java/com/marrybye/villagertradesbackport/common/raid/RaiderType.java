@@ -7,7 +7,7 @@ import net.minecraft.entity.monster.EntityWitch;
 import net.minecraft.world.EnumDifficulty;
 import net.minecraft.world.World;
 
-import com.marrybye.villagertradesbackport.common.data.VillagerBiomeType;
+import com.marrybye.villagertradesbackport.api.VillagerBiomeType;
 import com.marrybye.villagertradesbackport.common.entity.EntityEvoker;
 import com.marrybye.villagertradesbackport.common.entity.EntityPillager;
 import com.marrybye.villagertradesbackport.common.entity.EntityRavager;

@@ -11,13 +11,12 @@ import net.minecraftforge.event.entity.EntityEvent;
 import net.minecraftforge.event.entity.EntityJoinWorldEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.event.entity.living.LivingSpawnEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.world.BlockEvent;
+import net.minecraftforge.event.world.WorldEvent;
 
 import com.marrybye.villagertradesbackport.Config;
 import com.marrybye.villagertradesbackport.common.ai.EntityAIWitchHeal;
-import com.marrybye.villagertradesbackport.common.compat.VillageNamesCompat;
 import com.marrybye.villagertradesbackport.common.data.VillagerDataIEEP;
 import com.marrybye.villagertradesbackport.common.entity.EntityIllager;
 import com.marrybye.villagertradesbackport.common.entity.EntityRaider;
@@ -27,10 +26,10 @@ import com.marrybye.villagertradesbackport.common.poi.PoiEntry;
 import com.marrybye.villagertradesbackport.common.poi.WorkstationPoiData;
 import com.marrybye.villagertradesbackport.common.potion.ModPotions;
 import com.marrybye.villagertradesbackport.common.raid.RaidManager;
+import com.marrybye.villagertradesbackport.common.raid.VillageRaids;
 import com.marrybye.villagertradesbackport.common.trade.VillagerTradeManager;
 import com.marrybye.villagertradesbackport.common.world.IllagerStructures;
 
-import cpw.mods.fml.common.eventhandler.Event;
 import cpw.mods.fml.common.eventhandler.EventPriority;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
@@ -70,7 +69,6 @@ public class VillagerEventHandler {
             VillagerTradeManager.ensureInitialized(villager);
             VillagerTradeManager.ensureAiTasks(villager);
             VillagerTradeManager.sendDataTo(villager, (EntityPlayerMP) event.entityPlayer);
-            VillageNamesCompat.onTrackingStarted(villager, (EntityPlayer) event.entityPlayer);
         }
     }
 
@@ -162,8 +160,8 @@ public class VillagerEventHandler {
                 .getGossip()
                 .add(
                     attacker.getUniqueID(),
-                    com.marrybye.villagertradesbackport.common.reputation.GossipType.MINOR_NEGATIVE,
-                    com.marrybye.villagertradesbackport.common.reputation.GossipType.REPUTATION_CHANGE_PER_EVENT);
+                    com.marrybye.villagertradesbackport.api.GossipType.MINOR_NEGATIVE,
+                    com.marrybye.villagertradesbackport.api.GossipType.REPUTATION_CHANGE_PER_EVENT);
         }
     }
 
@@ -181,8 +179,8 @@ public class VillagerEventHandler {
                 VillagerTradeManager.addGossipToNearbyVillagers(
                     villager,
                     killer,
-                    com.marrybye.villagertradesbackport.common.reputation.GossipType.MAJOR_NEGATIVE,
-                    com.marrybye.villagertradesbackport.common.reputation.GossipType.REPUTATION_CHANGE_PER_EVENT,
+                    com.marrybye.villagertradesbackport.api.GossipType.MAJOR_NEGATIVE,
+                    com.marrybye.villagertradesbackport.api.GossipType.REPUTATION_CHANGE_PER_EVENT,
                     16.0D);
             }
             return;
@@ -221,14 +219,6 @@ public class VillagerEventHandler {
     public void onRaiderHit(LivingHurtEvent event) {
         if (event.source.getEntity() instanceof EntityRaider) {
             RaiderAbilities.onHit((EntityRaider) event.source.getEntity(), event.entityLiving);
-        }
-    }
-
-    /** Raid members stay in the world until the raid ends. */
-    @SubscribeEvent
-    public void onDespawn(LivingSpawnEvent.AllowDespawn event) {
-        if (event.entityLiving instanceof EntityWitch && RaiderData.getRaid(event.entityLiving) != null) {
-            event.setResult(Event.Result.DENY);
         }
     }
 
@@ -307,6 +297,12 @@ public class VillagerEventHandler {
         if (raids != null) {
             raids.tick(event.world);
         }
+        VillageRaids.tick(event.world);
         IllagerStructures.tick(event.world);
+    }
+
+    @SubscribeEvent
+    public void onWorldUnload(WorldEvent.Unload event) {
+        VillageRaids.onWorldUnload(event.world);
     }
 }

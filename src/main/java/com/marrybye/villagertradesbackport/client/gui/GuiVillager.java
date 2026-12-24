@@ -24,6 +24,8 @@ import org.lwjgl.input.Mouse;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
 
+import com.marrybye.villagertradesbackport.api.VillagerProfession;
+import com.marrybye.villagertradesbackport.client.ProfessionNames;
 import com.marrybye.villagertradesbackport.common.container.ContainerVillager;
 import com.marrybye.villagertradesbackport.common.network.ModNetwork;
 import com.marrybye.villagertradesbackport.common.trade.ITradeOffer;
@@ -200,10 +202,7 @@ public class GuiVillager extends GuiContainer {
             displayName = customName.trim();
         } else if (professionTitle != null && !professionTitle.trim()
             .isEmpty()) {
-                String key = "entity.Villager." + professionTitle.trim()
-                    .toLowerCase();
-                displayName = StatCollector.canTranslate(key) ? StatCollector.translateToLocal(key)
-                    : professionTitle.trim();
+                displayName = ProfessionNames.get(VillagerProfession.fromName(professionTitle));
             } else if (!this.titleText.trim()
                 .isEmpty()) {
                     displayName = this.titleText.trim();

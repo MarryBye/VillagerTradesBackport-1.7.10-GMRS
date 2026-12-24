@@ -16,13 +16,13 @@ import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.DamageSource;
 import net.minecraft.world.World;
 
+import com.marrybye.villagertradesbackport.api.VillagerBiomeType;
 import com.marrybye.villagertradesbackport.common.ai.EntityAIPatrol;
 import com.marrybye.villagertradesbackport.common.ai.EntityAIRaidBanner;
 import com.marrybye.villagertradesbackport.common.ai.EntityAIRaidCelebrate;
 import com.marrybye.villagertradesbackport.common.ai.EntityAIRaidMove;
 import com.marrybye.villagertradesbackport.common.ai.EntityAIRaidSearchVillage;
 import com.marrybye.villagertradesbackport.common.ai.EntityAIRaiderHurtByTarget;
-import com.marrybye.villagertradesbackport.common.data.VillagerBiomeType;
 import com.marrybye.villagertradesbackport.common.raid.Raid;
 import com.marrybye.villagertradesbackport.common.raid.RaidManager;
 import com.marrybye.villagertradesbackport.common.world.IllagerStructures;

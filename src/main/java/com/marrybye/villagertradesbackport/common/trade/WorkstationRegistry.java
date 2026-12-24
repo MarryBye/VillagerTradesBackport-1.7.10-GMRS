@@ -1,12 +1,15 @@
 package com.marrybye.villagertradesbackport.common.trade;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 
 import net.minecraft.block.Block;
 
 import com.marrybye.villagertradesbackport.Config;
 import com.marrybye.villagertradesbackport.VillagerTradesBackport;
+import com.marrybye.villagertradesbackport.api.VillagerProfession;
 import com.marrybye.villagertradesbackport.common.block.ModBlocks;
 
 import cpw.mods.fml.common.Loader;
@@ -20,6 +23,7 @@ public final class WorkstationRegistry {
 
     private static final Map<Block, Map<Integer, VillagerProfession>> EXACT_META = new HashMap<Block, Map<Integer, VillagerProfession>>();
     private static final Map<Block, VillagerProfession> WILDCARD_META = new HashMap<Block, VillagerProfession>();
+    private static final Set<VillagerProfession> WITH_WORKSTATION = new HashSet<VillagerProfession>();
     private static final boolean ET_FUTURUM_LOADED = Loader.isModLoaded("etfuturum");
 
     private static int revision;
@@ -34,6 +38,7 @@ public final class WorkstationRegistry {
     public static void rebuild() {
         EXACT_META.clear();
         WILDCARD_META.clear();
+        WITH_WORKSTATION.clear();
         ++revision;
         int registered = 0;
         for (VillagerProfession profession : VillagerProfession.values()) {
@@ -42,7 +47,7 @@ public final class WorkstationRegistry {
             }
             String[] entries = Config.workstationOverrides.get(profession);
             if (entries == null) {
-                entries = Config.getDefaultWorkstations(profession);
+                entries = profession.getDefaultWorkstations();
             }
             for (String rawEntry : entries) {
                 if (rawEntry == null) {
@@ -54,6 +59,7 @@ public final class WorkstationRegistry {
                 }
                 if (registerEntry(entry, profession)) {
                     registered++;
+                    WITH_WORKSTATION.add(profession);
                 }
             }
         }
@@ -135,6 +141,11 @@ public final class WorkstationRegistry {
             }
         }
         return WILDCARD_META.get(block);
+    }
+
+    /** Professions without any workstation work wherever the villager is. */
+    public static boolean hasWorkstation(VillagerProfession profession) {
+        return WITH_WORKSTATION.contains(profession);
     }
 
     public static boolean isAnyWorkstation(Block block) {

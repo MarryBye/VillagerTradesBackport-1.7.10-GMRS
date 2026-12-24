@@ -25,7 +25,7 @@ import net.minecraftforge.event.terraingen.PopulateChunkEvent;
 import net.minecraftforge.event.world.WorldEvent;
 
 import com.marrybye.villagertradesbackport.Config;
-import com.marrybye.villagertradesbackport.common.data.VillagerBiomeType;
+import com.marrybye.villagertradesbackport.api.VillagerBiomeType;
 import com.marrybye.villagertradesbackport.common.entity.EntityPillager;
 import com.marrybye.villagertradesbackport.common.entity.ModEntities;
 import com.marrybye.villagertradesbackport.common.entity.RaiderStyle;

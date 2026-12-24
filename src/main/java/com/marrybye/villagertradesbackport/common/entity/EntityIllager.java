@@ -2,7 +2,7 @@ package com.marrybye.villagertradesbackport.common.entity;
 
 import net.minecraft.world.World;
 
-import com.marrybye.villagertradesbackport.common.data.VillagerBiomeType;
+import com.marrybye.villagertradesbackport.api.VillagerBiomeType;
 
 /** Humanoid illager with the arm poses of 26.4 AbstractIllager. */
 public abstract class EntityIllager extends EntityRaider {

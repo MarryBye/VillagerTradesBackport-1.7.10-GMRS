@@ -33,7 +33,7 @@ Where 1.7.10 has no equivalent API or content, the closest 1.7.10 behavior is us
 
 - Two-panel trade screen matching the 26.4 `MerchantScreen` layout and vanilla components: 88x20 offer buttons with the
   26.4 button sprites, clipped scrolling list with scrollbar and mouse wheel support, level title and villager name
-  (name tag or Village Names) next to profession and level.
+  (name tag) next to profession and level.
 - The XP bar uses the 26.4 background/current/result sprites; the light green result segment previews the XP of the
   offer currently in the trade input slots.
 - Offer rows use the 26.4 discount strikethrough sprite and item count decorations instead of separately scaled price
@@ -51,7 +51,7 @@ Where 1.7.10 has no equivalent API or content, the closest 1.7.10 behavior is us
 
 - All eleven modern workstation blocks are available: lectern, grindstone, composter, blast furnace, smoker, barrel,
   stonecutter, cartography table, loom, smithing table and fletching table, plus vanilla brewing stand and cauldron.
-- Each own block can be disabled in the config, and by default gives way to the same block of Et Futurum Requiem (`disableOwnBlocksWithEtFuturum`).
+- Each own workstation can be disabled in the config, and by default gives way to the same block of Et Futurum Requiem (`disableOwnBlocksWithEtFuturum`).
   The stonecutter, cartography table and loom of that mod have no use of their own; they open the screens of this mod.
   Blocks that mod does not provide (lectern, grindstone) stay available, so no profession loses its workstation.
 - Per-profession workstation lists can be overridden with `modid:blockname` or `modid:blockname@meta` entries.
@@ -114,7 +114,7 @@ Where 1.7.10 has no equivalent API or content, the closest 1.7.10 behavior is us
   vindicators, evokers, witches and ravagers in the 26.4 numbers, with ravager riders, a captain per wave and enchanted
   weapons for higher omen levels. `raidSizePercent` scales them.
 - Any number of raids can run at the same time. A raid freezes while its village is not loaded or nobody is in the
-  dimension and continues afterwards. Raiders never despawn; those more than 112 blocks away leave the raid.
+  dimension and continues afterwards. Raiders, witches included, never despawn; those more than 112 blocks away leave the raid.
 - After victory everyone who killed a raider gets Hero of the Village with the raid omen level. The raid is lost when no
   villager is left within 64 blocks, and the raiders celebrate.
 - As in 26.4, a raid ends without a result after 48000 active ticks or on Peaceful.
@@ -166,6 +166,53 @@ Where 1.7.10 has no equivalent API or content, the closest 1.7.10 behavior is us
 - Et Futurum Requiem has no bell so far. If it adds one, `disableOwnBlocksWithEtFuturum` or `enableBell = false` lets
   the villagers sell that one instead.
 
+## Villages
+
+- Villages in plains, deserts, savannas, taigas and snowy plains are built from the 26.4 templates and pools with the
+  26.4 jigsaw placement: town centers with a bell, streets that follow the ground, houses with workstations, farms,
+  lamps, decorations, chest loot, abandoned zombie villages, villagers, cats, livestock and an iron golem. Biomes of
+  other mods get the style of their villagers; jungles and swamps use the plains style.
+- Villagers of a new village are unemployed and take the workstations of the houses. Without
+  `enableWorkstationClaiming` they get a random profession instead.
+- They replace the 1.7.10 villages at the same places and distances, in new chunks only, also in superflat worlds.
+  `enableModernVillages = false` keeps the 1.7.10 ones.
+- `enableLegacyBuildings` also builds the houses that other mods add with the villager registry of Forge. They stand at a
+  street like every other house and appear about as often as they would in a 1.7.10 village.
+
+## Building blocks of newer versions
+
+- The blocks that the 26.4 villages are made of and 1.7.10 lacks are part of the mod, with their 26.4 textures, models,
+  hardness, drops and recipes, and can be used for building:
+  - doors, fences, fence gates, trapdoors, buttons, pressure plates and signs of spruce, birch, jungle, acacia and dark
+    oak;
+  - stripped logs and wood of all six woods, and wood with bark on all sides. An axe strips logs;
+  - beds in 15 colors besides the red one, which can be dyed, and 16 kinds of glazed terracotta;
+  - granite, diorite, andesite and their polished forms, smooth stone, smooth sandstone, and the slabs, stairs and walls
+    of these, of sandstone and of mossy cobblestone. The stonecutter cuts them as well;
+  - dirt paths, made with a shovel, blue ice, lanterns, campfires that cook four pieces of food, and sea pickles;
+  - beetroots with seeds and soup, and sweet berry bushes.
+- Villagers open and close the new doors and walk around the new fences.
+- Every one of them gives way to the same block of Et Futurum Requiem unless `disableOwnBlocksWithEtFuturum` is off.
+- `enableModernBlocks = false` leaves them all out. Villages then use similar blocks of 1.7.10: the red bed, torches for
+  lanterns and campfires, gravel for paths, normal logs and oak doors.
+
+## Villages under raid
+
+- While a raid is on its way villagers gather at the bell and ring it. During the raid they run into the houses and
+  stay there, walking around inside. They can still be hurt. After a victory they celebrate outside with fireworks.
+- Ringing a bell sends the villagers within 32 blocks into the houses for a short time.
+- Raids of other mods can use the same behaviour through the API. Only one raid runs in a village at a time: Bad Omen
+  is kept and does not start an illager raid while another mod attacks.
+
+## Other mods
+
+- `docs/API.md` describes how other mods add professions, trades and buildings, start raids and change reputation.
+- Villagers that a mod registered with Forge become part of the modern system without any support from that mod. Each
+  villager number is a profession of its own that keeps its skin. Its five levels are filled from the trade handlers of
+  the mod, with stock, experience, demand and restocking. They need no workstation and restock where they are.
+- Trade handlers for the five vanilla villager numbers add their offers to the farmer, librarian, cleric, weaponsmith
+  and butcher.
+
 ## Woodland mansions and pillager outposts
 
 - Woodland mansions generate in roofed forests with the 26.4 layout and templates: three floors, secret rooms, chests,
@@ -186,8 +233,7 @@ Where 1.7.10 has no equivalent API or content, the closest 1.7.10 behavior is us
   including snowy taiga to snow, mesa/badlands to desert and extreme hills/windswept to taiga. Non-customizable modded
   villagers (Tinkers' Construct, Thaumcraft, Neorism converted villagers, etc.) delegate to the previous renderer or
   vanilla `VillagerRegistry` skins.
-- `enableModernVillagerSkins` switches the built-in renderer; `delegateSkinsToVillageNames` lets Village Names render
-  managed villagers instead when installed.
+- `enableModernVillagerSkins` switches the built-in renderer.
 - Normal librarian enchanted books use the authentic 1.14+/26.4 formula `2 + rand(5 + 10 * level) + 3 * level`, doubled
   for treasure enchantments, with enchantment levels between min and max. Every registered enchantment can be offered:
   all 1.7.10 vanilla enchantments, Et Futurum Requiem enchantments (Mending, Frost Walker, Swift Sneak) and enchantments
@@ -203,10 +249,9 @@ Where 1.7.10 has no equivalent API or content, the closest 1.7.10 behavior is us
 | --- | --- |
 | MBUI | configuration screen, workstation screens, raid bar and overlay text |
 | UniMixins | mixins for villager/player/zombie/map/recipe/client-network and potion icon hooks; no `@Overwrite` |
-| Village Names | soft bridge using its API and late mixins; villages spawn normal villagers, names and custom professions are preserved, no config mutation, and our villager renderer takes precedence unless `delegateSkinsToVillageNames` is enabled |
 | Combat Backport | the armorer sells its shield; an iron chestplate without that mod |
 | Et Futurum Requiem | actual EFR items in matching trades (mutton, rabbit, beetroot, sweet berries, suspicious stew, lantern, banners, tipped arrow NBT, stone metadata 1..6, workstation blocks and analog detection); absent EFR items use documented vanilla fallbacks |
-| Tinkers' Construct | custom villagers keep their own trades and renderer |
+| Tinkers' Construct, Thaumcraft and others with Forge villagers | their villagers get levels, experience and restocking and keep their trades and skins; their village houses are built in the modern villages |
 | Neorism | converted vampire villagers are excluded from management and keep their unique trades and faction-gated interaction; hunter villages use normal villagers with Neorism's faction restrictions; Neorism items also appear in matching profession trades when installed; hunters get 15% off emerald prices in villages held by their faction |
 | Oceans And Caves | optional dried kelp block trade when present |
 
@@ -221,12 +266,17 @@ Illager content differs from 26.4 where 1.7.10 has no counterpart:
 - Crossbows shoot arrows only; firework rockets as ammunition and Piercing are left out. Illusioners are left out.
 - Flow, Guster and Snout patterns are left out, and so are allays in cages and mansions.
 - Villages are the door villages of 1.7.10 plus claimed workstations, because there are no beds as points of interest.
-- Villagers flee from raiders but do not hide or ring bells.
+- The ground is leveled below village houses, with a slope of up to five blocks around them, because 1.7.10 cannot bend
+  the terrain while it generates it. Therefore houses and streets never cross above each other.
+- Villages keep the 1.7.10 distances. Camels and armor stands are left out; cats are the three tame ocelot skins.
+- Building blocks: nothing can be waterlogged, and sea pickles neither grow nor glow. Campfires cook the food recipes of
+  furnaces, use the fire sound and smoke of 1.7.10 and give no signal smoke above hay. A lantern is made of an iron ingot
+  and a torch, or of eight nuggets when another mod adds iron nuggets. Smooth stone and smooth sandstone use textures of
+  1.7.10. Tools that strip logs or make paths use the step sound of the block.
 - Outposts are about four times as frequent as in 26.4 (`outpostSpacing` 16 instead of 32 chunks): one per area of
   roughly 1000 x 1000 blocks on land.
 - The number of pillagers at an outpost is limited, because monsters of 1.7.10 spawn faster than those of 26.4.
-- The bell does not answer thrown items, explosions, or villagers; the outline is always white.
+- The bell does not answer thrown items or explosions; the outline is always white.
 - The ground around an outpost is not smoothed; gaps below its buildings are filled with cobblestone.
 - Cartographers do not sell the woodland explorer map; the Master trade of 26.4 with the globe pattern is present.
-- Dark oak and birch fences and doors in structures are oak without Et Futurum Requiem, and chest loot that does not
-  exist in 1.7.10 is skipped.
+- Chest loot that does not exist in 1.7.10 is skipped.

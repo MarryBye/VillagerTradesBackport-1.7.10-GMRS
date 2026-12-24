@@ -6,8 +6,8 @@ import net.minecraft.entity.passive.EntityVillager;
 import net.minecraft.util.ResourceLocation;
 
 import com.marrybye.villagertradesbackport.Config;
+import com.marrybye.villagertradesbackport.api.VillagerProfession;
 import com.marrybye.villagertradesbackport.common.data.VillagerDataIEEP;
-import com.marrybye.villagertradesbackport.common.trade.VillagerProfession;
 import com.marrybye.villagertradesbackport.common.trade.VillagerTradeManager;
 
 import cpw.mods.fml.relauncher.Side;
@@ -15,9 +15,8 @@ import cpw.mods.fml.relauncher.SideOnly;
 
 /**
  * Layered modern villager renderer: base body, biome outfit, profession outfit and level badge on the belt. Children
- * use the adult model and textures at half size, as every version before the 26.x baby models did. Modded
- * and otherwise unmanaged villagers are delegated to the renderer that was registered before this one (for example
- * the Village Names renderer or the vanilla VillagerRegistry skin fallback).
+ * use the adult model and textures at half size, as every version before the 26.x baby models did. Villagers
+ * of other mods and unmanaged ones are drawn by the renderer that was registered before this one.
  */
 @SideOnly(Side.CLIENT)
 public class RenderModernVillager extends RenderVillager {
@@ -35,7 +34,10 @@ public class RenderModernVillager extends RenderVillager {
         if (!Config.enableModernVillagerSkins || villager == null) {
             return false;
         }
-        return VillagerTradeManager.isCustomizableVillager(villager);
+        return VillagerTradeManager.isCustomizableVillager(villager)
+            && (villager.isChild() || !VillagerTradeManager.getData(villager)
+                .getProfession()
+                .hasLegacyLook());
     }
 
     @Override

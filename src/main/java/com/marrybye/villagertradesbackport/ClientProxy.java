@@ -15,12 +15,16 @@ import com.marrybye.villagertradesbackport.client.gui.GuiGrindstone;
 import com.marrybye.villagertradesbackport.client.gui.GuiLoom;
 import com.marrybye.villagertradesbackport.client.renderer.BellBlockRenderer;
 import com.marrybye.villagertradesbackport.client.renderer.GlowRenderer;
+import com.marrybye.villagertradesbackport.client.renderer.ItemRenderBed;
 import com.marrybye.villagertradesbackport.client.renderer.ItemRenderCrossbow;
 import com.marrybye.villagertradesbackport.client.renderer.ItemRenderGrindstone;
 import com.marrybye.villagertradesbackport.client.renderer.ItemRenderLectern;
+import com.marrybye.villagertradesbackport.client.renderer.ModelBlockRenderer;
 import com.marrybye.villagertradesbackport.client.renderer.TileEntityBellRenderer;
+import com.marrybye.villagertradesbackport.client.renderer.TileEntityCampfireRenderer;
 import com.marrybye.villagertradesbackport.client.renderer.TileEntityGrindstoneRenderer;
 import com.marrybye.villagertradesbackport.client.renderer.TileEntityLecternRenderer;
+import com.marrybye.villagertradesbackport.client.renderer.TileEntityModernSignRenderer;
 import com.marrybye.villagertradesbackport.client.renderer.TotemAnimation;
 import com.marrybye.villagertradesbackport.client.renderer.banner.ItemRenderBanner;
 import com.marrybye.villagertradesbackport.client.renderer.banner.TileEntityBannerRenderer;
@@ -35,6 +39,9 @@ import com.marrybye.villagertradesbackport.common.block.ModBlocks;
 import com.marrybye.villagertradesbackport.common.block.TileEntityBell;
 import com.marrybye.villagertradesbackport.common.block.TileEntityGrindstone;
 import com.marrybye.villagertradesbackport.common.block.TileEntityLectern;
+import com.marrybye.villagertradesbackport.common.block.modern.ModernBlocks;
+import com.marrybye.villagertradesbackport.common.block.modern.TileEntityCampfire;
+import com.marrybye.villagertradesbackport.common.block.modern.TileEntityModernSign;
 import com.marrybye.villagertradesbackport.common.container.ContainerVillager;
 import com.marrybye.villagertradesbackport.common.entity.EntityEvoker;
 import com.marrybye.villagertradesbackport.common.entity.EntityEvokerFangs;
@@ -74,6 +81,14 @@ public class ClientProxy extends CommonProxy {
         MinecraftForge.EVENT_BUS.register(new com.marrybye.villagertradesbackport.client.gui.GuiPotionOverlay());
 
         this.registerIllagerRenderers();
+        ModernBlocks.modelRenderId = RenderingRegistry.getNextAvailableRenderId();
+        RenderingRegistry.registerBlockHandler(new ModelBlockRenderer());
+        ClientRegistry.bindTileEntitySpecialRenderer(TileEntityCampfire.class, new TileEntityCampfireRenderer());
+        ClientRegistry.bindTileEntitySpecialRenderer(TileEntityModernSign.class, new TileEntityModernSignRenderer());
+        ItemRenderBed bedRenderer = new ItemRenderBed();
+        for (Item bed : ModernBlocks.getBeds()) {
+            MinecraftForgeClient.registerItemRenderer(bed, bedRenderer);
+        }
 
         // Register Lectern TESR and 3D item renderer only when the block is enabled.
         if (ModBlocks.lectern != null) {
@@ -174,9 +189,7 @@ public class ClientProxy extends CommonProxy {
     @Override
     public void postInit(cpw.mods.fml.common.event.FMLPostInitializationEvent event) {
         super.postInit(event);
-        boolean delegateToVN = Config.delegateSkinsToVillageNames
-            && com.marrybye.villagertradesbackport.common.compat.VillageNamesCompat.isLoaded();
-        if (Config.enableModernVillagerSkins && !delegateToVN) {
+        if (Config.enableModernVillagerSkins) {
             net.minecraft.client.renderer.entity.Render previous = net.minecraft.client.renderer.entity.RenderManager.instance
                 .getEntityClassRenderObject(net.minecraft.entity.passive.EntityVillager.class);
             if (!(previous instanceof com.marrybye.villagertradesbackport.client.renderer.villager.RenderModernVillager)) {
@@ -280,16 +293,13 @@ public class ClientProxy extends CommonProxy {
             return;
         }
         net.minecraft.entity.passive.EntityVillager villager = (net.minecraft.entity.passive.EntityVillager) entity;
-        com.marrybye.villagertradesbackport.common.trade.VillagerProfession[] professions = com.marrybye.villagertradesbackport.common.trade.VillagerProfession
+        com.marrybye.villagertradesbackport.api.VillagerProfession profession = com.marrybye.villagertradesbackport.api.VillagerProfession
+            .fromName(message.getProfession());
+        com.marrybye.villagertradesbackport.api.VillagerBiomeType[] biomes = com.marrybye.villagertradesbackport.api.VillagerBiomeType
             .values();
-        com.marrybye.villagertradesbackport.common.trade.VillagerProfession profession = message.getProfessionOrdinal()
-            >= 0 && message.getProfessionOrdinal() < professions.length ? professions[message.getProfessionOrdinal()]
-                : com.marrybye.villagertradesbackport.common.trade.VillagerProfession.NONE;
-        com.marrybye.villagertradesbackport.common.data.VillagerBiomeType[] biomes = com.marrybye.villagertradesbackport.common.data.VillagerBiomeType
-            .values();
-        com.marrybye.villagertradesbackport.common.data.VillagerBiomeType biome = message.getBiomeOrdinal() >= 0
+        com.marrybye.villagertradesbackport.api.VillagerBiomeType biome = message.getBiomeOrdinal() >= 0
             && message.getBiomeOrdinal() < biomes.length ? biomes[message.getBiomeOrdinal()]
-                : com.marrybye.villagertradesbackport.common.data.VillagerBiomeType.PLAINS;
+                : com.marrybye.villagertradesbackport.api.VillagerBiomeType.PLAINS;
         com.marrybye.villagertradesbackport.common.data.VillagerDataIEEP data = com.marrybye.villagertradesbackport.common.trade.VillagerTradeManager
             .getData(villager);
         data.applyClientSync(

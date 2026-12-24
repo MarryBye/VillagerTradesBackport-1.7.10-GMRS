@@ -19,8 +19,8 @@ import net.minecraft.util.DamageSource;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
 
+import com.marrybye.villagertradesbackport.api.VillagerBiomeType;
 import com.marrybye.villagertradesbackport.common.ai.EntityAIRaiderMelee;
-import com.marrybye.villagertradesbackport.common.data.VillagerBiomeType;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;

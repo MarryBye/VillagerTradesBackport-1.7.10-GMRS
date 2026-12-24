@@ -6,6 +6,7 @@ import org.apache.logging.log4j.Logger;
 import cpw.mods.fml.common.Mod;
 import cpw.mods.fml.common.SidedProxy;
 import cpw.mods.fml.common.event.FMLInitializationEvent;
+import cpw.mods.fml.common.event.FMLLoadCompleteEvent;
 import cpw.mods.fml.common.event.FMLPostInitializationEvent;
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
 
@@ -15,7 +16,7 @@ import cpw.mods.fml.common.event.FMLPreInitializationEvent;
     name = "Villager Trades Backport",
     guiFactory = "com.marrybye.villagertradesbackport.client.VillagerGuiFactory",
     acceptedMinecraftVersions = "[1.7.10]",
-    dependencies = "required-after:mbui@[2.1.0,);required-after:unimixins;" + "after:etfuturum;after:VillageNames")
+    dependencies = "required-after:mbui@[2.1.0,);required-after:unimixins;" + "after:etfuturum")
 public class VillagerTradesBackport {
 
     public static final String MODID = "villagertradesbackport";
@@ -49,5 +50,10 @@ public class VillagerTradesBackport {
     @Mod.EventHandler
     public void postInit(FMLPostInitializationEvent event) {
         proxy.postInit(event);
+    }
+
+    @Mod.EventHandler
+    public void loadComplete(FMLLoadCompleteEvent event) {
+        proxy.loadComplete(event);
     }
 }

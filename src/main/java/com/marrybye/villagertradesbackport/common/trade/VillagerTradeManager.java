@@ -1,5 +1,6 @@
 package com.marrybye.villagertradesbackport.common.trade;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import net.minecraft.entity.ai.EntityAIAvoidEntity;
@@ -17,12 +18,13 @@ import net.minecraft.potion.PotionEffect;
 import net.minecraft.village.MerchantRecipe;
 import net.minecraft.village.MerchantRecipeList;
 import net.minecraft.world.WorldServer;
+import net.minecraftforge.common.MinecraftForge;
 
 import com.marrybye.villagertradesbackport.Config;
 import com.marrybye.villagertradesbackport.VillagerTradesBackport;
-import com.marrybye.villagertradesbackport.common.compat.NeorismCompat;
-import com.marrybye.villagertradesbackport.common.compat.VillageNamesCompat;
-import com.marrybye.villagertradesbackport.common.data.VillagerBiomeType;
+import com.marrybye.villagertradesbackport.api.VillagerBiomeType;
+import com.marrybye.villagertradesbackport.api.VillagerPriceEvent;
+import com.marrybye.villagertradesbackport.api.VillagerProfession;
 import com.marrybye.villagertradesbackport.common.data.VillagerDataIEEP;
 import com.marrybye.villagertradesbackport.common.network.ModNetwork;
 import com.marrybye.villagertradesbackport.common.network.PacketSyncVillagerData;
@@ -31,11 +33,7 @@ import com.marrybye.villagertradesbackport.common.poi.WorkstationPoiData;
 import com.marrybye.villagertradesbackport.mixins.AccessorEntityVillager;
 import com.marrybye.villagertradesbackport.mixins.AccessorMerchantRecipe;
 
-import cpw.mods.fml.common.Loader;
-
 public class VillagerTradeManager {
-
-    public static final boolean IS_VILLAGE_NAMES_LOADED = Loader.isModLoaded("VillageNames");
 
     public static final int XP_LEVEL_1 = 0;
     public static final int XP_LEVEL_2 = 10;
@@ -78,36 +76,28 @@ public class VillagerTradeManager {
         return VillagerDataIEEP.computeLevel(xp);
     }
 
-    /**
-     * A villager is managed when it is a vanilla villager (professions 0..4, or 5 for the VillageNames nitwit) and
-     * is not a custom faction villager such as the Neorism converted villager. Profession ID 6 is never claimed by
-     * this mod and stays available for other mods.
-     */
-    public static boolean isCustomizableVillager(EntityVillager villager) {
-        if (villager == null || !Config.enableTrading) {
-            return false;
-        }
-        if (isNeorismConvertedVillager(villager)) {
-            return false;
-        }
-        int prof = villager.getProfession();
-        if (prof >= 0 && prof <= 4) {
-            return true;
-        }
-        if (prof == 5 && IS_VILLAGE_NAMES_LOADED) {
-            return true;
-        }
-        return false;
+    /** Villagers that another mod keeps out of the trading system. */
+    private static final List<Class<? extends EntityVillager>> EXCLUDED = new ArrayList<Class<? extends EntityVillager>>();
+
+    public static void exclude(Class<? extends EntityVillager> type) {
+        EXCLUDED.add(type);
     }
 
-    private static boolean isNeorismConvertedVillager(EntityVillager villager) {
-        for (Class<?> type = villager.getClass(); type != null
-            && type != EntityVillager.class; type = type.getSuperclass()) {
-            if ("com.marrybye.neorism.common.entity.converted.EntityConvertedVillager".equals(type.getName())) {
+    private static boolean isExcluded(EntityVillager villager) {
+        for (Class<? extends EntityVillager> type : EXCLUDED) {
+            if (type.isInstance(villager)) {
                 return true;
             }
         }
         return false;
+    }
+
+    /** A villager is managed when its number belongs to a known profession and no mod asked to leave it alone. */
+    public static boolean isCustomizableVillager(EntityVillager villager) {
+        if (villager == null || !Config.enableTrading) {
+            return false;
+        }
+        return !isExcluded(villager) && VillagerProfession.fromLegacyId(villager.getProfession()) != null;
     }
 
     public static VillagerDataIEEP getData(EntityVillager villager) {
@@ -133,7 +123,6 @@ public class VillagerTradeManager {
         if (!target.isRealProfession()) {
             ((AccessorEntityVillager) villager).setBuyingList(new MerchantRecipeList());
         }
-        VillageNamesCompat.onVillagerDataChanged(villager);
         syncToTracking(villager);
     }
 
@@ -144,7 +133,6 @@ public class VillagerTradeManager {
     public static void setVillagerXp(EntityVillager villager, int xp) {
         VillagerDataIEEP data = getData(villager);
         data.setXp(xp);
-        VillageNamesCompat.syncVillagerLevel(villager, data.getLevel());
         syncToTracking(villager);
     }
 
@@ -161,6 +149,14 @@ public class VillagerTradeManager {
         }
         VillagerDataIEEP data = getData(villager);
         if (data.isManaged()) {
+            VillagerProfession assigned = VillagerProfession.fromLegacyId(villager.getProfession());
+            if (assigned.getVanillaProfession() > 4 && assigned != data.getProfession()) {
+                // Another mod turned the villager into one of its own.
+                handleJobSiteLost(villager);
+                setProfession(villager, assigned);
+                initVillagerTrades(villager);
+                return;
+            }
             data.setProfession(data.getProfession());
             villager.setProfession(
                 data.getProfession()
@@ -186,7 +182,6 @@ public class VillagerTradeManager {
                     ((AccessorEntityVillager) villager).setBuyingList(new MerchantRecipeList());
                 }
             }
-            VillageNamesCompat.onVillagerDataChanged(villager);
             VillagerTradesBackport.debug(
                 "Migrated villager {} to profession {} (xp={})",
                 villager.getEntityId(),
@@ -204,32 +199,22 @@ public class VillagerTradeManager {
             return;
         }
 
-        int vanillaProfession = villager.getProfession();
-        if (vanillaProfession == 5 && IS_VILLAGE_NAMES_LOADED) {
-            data.setProfession(VillagerProfession.NITWIT);
-            villager.setProfession(VillagerProfession.NITWIT.getVanillaProfession());
-            if (((AccessorEntityVillager) villager).getBuyingList() == null) {
+        VillagerProfession mapped = VillagerProfession.fromLegacyId(villager.getProfession());
+        data.setProfession(mapped);
+        villager.setProfession(mapped.getVanillaProfession());
+        MerchantRecipeList buyingList = ((AccessorEntityVillager) villager).getBuyingList();
+        if (buyingList == null) {
+            if (mapped.isRealProfession()) {
+                initVillagerTrades(villager);
+            } else {
                 ((AccessorEntityVillager) villager).setBuyingList(new MerchantRecipeList());
             }
-        } else {
-            VillagerProfession mapped = VillagerProfession.fromVanillaProfession(vanillaProfession);
-            data.setProfession(mapped);
-            villager.setProfession(mapped.getVanillaProfession());
-            MerchantRecipeList buyingList = ((AccessorEntityVillager) villager).getBuyingList();
-            if (buyingList == null) {
-                if (mapped.isRealProfession()) {
-                    initVillagerTrades(villager);
-                } else {
-                    ((AccessorEntityVillager) villager).setBuyingList(new MerchantRecipeList());
-                }
-            }
         }
-        VillageNamesCompat.onVillagerDataChanged(villager);
         VillagerTradesBackport.debug("Initialized villager {} as {}", villager.getEntityId(), data.getProfession());
     }
 
     /**
-     * Initializes trades for a vanilla/VillageNames villager with 2 trades from Tier 1.
+     * Initializes trades for a villager with 2 trades from Tier 1.
      */
     public static void initVillagerTrades(EntityVillager villager) {
         AccessorEntityVillager acc = (AccessorEntityVillager) villager;
@@ -246,7 +231,7 @@ public class VillagerTradeManager {
             tradeData.setBiomeType(VillagerBiomeType.fromEntity(villager));
         }
         List<MerchantRecipe> tier1Trades = ProfessionTrades
-            .generateTradesForTier(prof, 1, villager.getRNG(), 2, list, tradeData.getBiomeType());
+            .generateTradesForTier(villager, prof, 1, 2, list, tradeData.getBiomeType());
         for (MerchantRecipe r : tier1Trades) {
             list.add(r);
         }
@@ -289,7 +274,6 @@ public class VillagerTradeManager {
                 villager.addPotionEffect(new PotionEffect(Potion.regeneration.id, 200, 0));
                 startLevelUpRest(villager, LEVEL_UP_REST_TICKS);
             }
-            VillageNamesCompat.syncVillagerLevel(villager, newLevel);
             syncToTracking(villager);
         }
 
@@ -297,8 +281,8 @@ public class VillagerTradeManager {
             getData(villager).getGossip()
                 .add(
                     player.getUniqueID(),
-                    com.marrybye.villagertradesbackport.common.reputation.GossipType.TRADING,
-                    com.marrybye.villagertradesbackport.common.reputation.GossipType.REPUTATION_CHANGE_PER_TRADE);
+                    com.marrybye.villagertradesbackport.api.GossipType.TRADING,
+                    com.marrybye.villagertradesbackport.api.GossipType.REPUTATION_CHANGE_PER_TRADE);
         }
         EntityPlayer customer = player != null ? player : villager.getCustomer();
         if (customer != null) {
@@ -376,14 +360,12 @@ public class VillagerTradeManager {
         }
         for (int lvl = fromLevel + 1; lvl <= toLevel; lvl++) {
             List<MerchantRecipe> newTrades = ProfessionTrades
-                .generateTradesForTier(prof, lvl, villager.getRNG(), 2, buyList, levelData.getBiomeType());
+                .generateTradesForTier(villager, prof, lvl, 2, buyList, levelData.getBiomeType());
             for (MerchantRecipe r : newTrades) {
                 buyList.add(r);
             }
         }
 
-        VillageNamesCompat.onVillagerDataChanged(villager);
-        VillageNamesCompat.syncVillagerLevel(villager, toLevel);
         syncToTracking(villager);
         VillagerTradesBackport
             .debug("Villager {} leveled up from {} to {} ({})", villager.getEntityId(), fromLevel, toLevel, prof);
@@ -499,11 +481,9 @@ public class VillagerTradeManager {
         return false;
     }
 
+    /** Every villager reacts to raids; the workstation tasks are only for those that trade the modern way. */
     public static void ensureAiTasks(EntityVillager villager) {
         if (villager == null || villager.worldObj == null || villager.worldObj.isRemote) {
-            return;
-        }
-        if (!isCustomizableVillager(villager)) {
             return;
         }
         VillagerDataIEEP data = getData(villager);
@@ -511,9 +491,6 @@ public class VillagerTradeManager {
             return;
         }
         data.setAiTasksAdded(true);
-        villager.tasks.addTask(0, new com.marrybye.villagertradesbackport.common.ai.EntityAILevelUpRest(villager));
-        villager.tasks.addTask(2, new com.marrybye.villagertradesbackport.common.ai.EntityAIClaimWorkstation(villager));
-        villager.tasks.addTask(2, new com.marrybye.villagertradesbackport.common.ai.EntityAIWorkAtStation(villager));
         // 26.4 VillagerHostilesSensor: villagers keep away from raiders.
         villager.tasks.addTask(
             1,
@@ -523,6 +500,13 @@ public class VillagerTradeManager {
                 12.0F,
                 0.6D,
                 0.6D));
+        villager.tasks.addTask(2, new com.marrybye.villagertradesbackport.common.ai.EntityAIVillageRaid(villager));
+        if (!isCustomizableVillager(villager)) {
+            return;
+        }
+        villager.tasks.addTask(0, new com.marrybye.villagertradesbackport.common.ai.EntityAILevelUpRest(villager));
+        villager.tasks.addTask(2, new com.marrybye.villagertradesbackport.common.ai.EntityAIClaimWorkstation(villager));
+        villager.tasks.addTask(2, new com.marrybye.villagertradesbackport.common.ai.EntityAIWorkAtStation(villager));
         VillagerTradesBackport.debug("Added workstation AI tasks to villager {}", villager.getEntityId());
     }
 
@@ -623,7 +607,6 @@ public class VillagerTradeManager {
             setProfession(villager, entry.profession);
             getData(villager).setXp(0);
             initVillagerTrades(villager);
-            VillageNamesCompat.onVillagerDataChanged(villager);
             syncToTracking(villager);
             villager.worldObj.playSoundAtEntity(villager, "mob.villager.yes", 1.0F, 1.0F);
             villager.worldObj.setEntityState(villager, (byte) 14);
@@ -635,7 +618,6 @@ public class VillagerTradeManager {
                 entry.z,
                 entry.profession);
         } else {
-            VillageNamesCompat.onVillagerDataChanged(villager);
             syncToTracking(villager);
             villager.worldObj.playSoundAtEntity(villager, "mob.villager.yes", 1.0F, 1.0F);
             VillagerTradesBackport.debug(
@@ -704,7 +686,6 @@ public class VillagerTradeManager {
             villager.setProfession(
                 data.getProfession()
                     .getVanillaProfession());
-            VillageNamesCompat.onVillagerDataChanged(villager);
             syncToTracking(villager);
         }
     }
@@ -739,18 +720,10 @@ public class VillagerTradeManager {
             handleJobSiteLost(villager);
             return false;
         }
-        MerchantRecipeList buyList = ((AccessorEntityVillager) villager).getBuyingList();
-        if (buyList == null) {
+        if (!restock(villager)) {
             return false;
         }
-        restockAllTrades(buyList);
-        EntityPlayer customer = villager.getCustomer();
-        if (customer != null) {
-            updateSpecialPrices(villager, customer);
-        }
-        data.setRestocksToday(data.getRestocksToday() + 1);
-        data.setLastRestockTick(villager.worldObj.getWorldTime());
-        String sound = workSoundFor(profession);
+        String sound = profession.getWorkSound();
         if (sound != null) {
             villager.worldObj.playSoundEffect(
                 x + 0.5D,
@@ -771,36 +744,21 @@ public class VillagerTradeManager {
         return true;
     }
 
-    public static String workSoundFor(VillagerProfession profession) {
-        if (profession == null) {
-            return null;
+    /** Refills the offers without needing a workstation. */
+    public static boolean restock(EntityVillager villager) {
+        MerchantRecipeList buyList = ((AccessorEntityVillager) villager).getBuyingList();
+        if (buyList == null) {
+            return false;
         }
-        switch (profession) {
-            case ARMORER:
-            case TOOLSMITH:
-            case WEAPONSMITH:
-                return "random.anvil_use";
-            case BUTCHER:
-                return "mob.cow.say";
-            case CARTOGRAPHER:
-            case LIBRARIAN:
-                return "random.click";
-            case CLERIC:
-                return "random.fizz";
-            case FARMER:
-                return "step.grass";
-            case FISHERMAN:
-                return "random.splash";
-            case FLETCHER:
-                return "random.bow";
-            case LEATHERWORKER:
-            case SHEPHERD:
-                return "step.cloth";
-            case MASON:
-                return "dig.stone";
-            default:
-                return "random.click";
+        restockAllTrades(buyList);
+        EntityPlayer customer = villager.getCustomer();
+        if (customer != null) {
+            updateSpecialPrices(villager, customer);
         }
+        VillagerDataIEEP data = getData(villager);
+        data.setRestocksToday(data.getRestocksToday() + 1);
+        data.setLastRestockTick(villager.worldObj.getWorldTime());
+        return true;
     }
 
     public static void updateSpecialPrices(EntityVillager villager, EntityPlayer player) {
@@ -818,7 +776,6 @@ public class VillagerTradeManager {
         }
         double heroModifier = com.marrybye.villagertradesbackport.common.potion.ModPotions
             .getHeroOfVillageModifier(player);
-        boolean hunterDiscount = NeorismCompat.hasHunterDiscount(villager, player);
         for (Object obj : recipes) {
             if (!(obj instanceof MerchantRecipe) || !(obj instanceof ITradeOffer)) {
                 continue;
@@ -832,11 +789,8 @@ public class VillagerTradeManager {
                 int costReduction = (int) Math.floor(heroModifier * offer.getBaseCostCount());
                 offer.addToSpecialPriceDiff(-Math.max(costReduction, 1));
             }
-            if (hunterDiscount && ((MerchantRecipe) obj).getItemToBuy()
-                .getItem() == Items.emerald) {
-                offer.addToSpecialPriceDiff(-NeorismCompat.getHunterDiscount(offer.getBaseCostCount()));
-            }
         }
+        MinecraftForge.EVENT_BUS.post(new VillagerPriceEvent(villager, player, recipes));
     }
 
     public static void captureVillagerForZombie(EntityZombie zombie, EntityVillager villager) {
@@ -889,7 +843,6 @@ public class VillagerTradeManager {
             cured.setProfession(
                 data.getProfession()
                     .getVanillaProfession());
-            VillageNamesCompat.onVillagerDataChanged(cured);
             VillagerTradesBackport.debug(
                 "Restored villager {} from zombie snapshot (profession={}, xp={})",
                 cured.getEntityId(),
@@ -904,13 +857,13 @@ public class VillagerTradeManager {
                 curedData.getGossip()
                     .add(
                         playerId,
-                        com.marrybye.villagertradesbackport.common.reputation.GossipType.MAJOR_POSITIVE,
-                        com.marrybye.villagertradesbackport.common.reputation.GossipType.REPUTATION_CHANGE_PER_EVERLASTING_MEMORY);
+                        com.marrybye.villagertradesbackport.api.GossipType.MAJOR_POSITIVE,
+                        com.marrybye.villagertradesbackport.api.GossipType.REPUTATION_CHANGE_PER_EVERLASTING_MEMORY);
                 curedData.getGossip()
                     .add(
                         playerId,
-                        com.marrybye.villagertradesbackport.common.reputation.GossipType.MINOR_POSITIVE,
-                        com.marrybye.villagertradesbackport.common.reputation.GossipType.REPUTATION_CHANGE_PER_EVENT);
+                        com.marrybye.villagertradesbackport.api.GossipType.MINOR_POSITIVE,
+                        com.marrybye.villagertradesbackport.api.GossipType.REPUTATION_CHANGE_PER_EVENT);
                 @SuppressWarnings("unchecked")
                 List<EntityVillager> nearby = cured.worldObj
                     .getEntitiesWithinAABB(EntityVillager.class, cured.boundingBox.expand(16.0D, 8.0D, 16.0D));
@@ -919,8 +872,8 @@ public class VillagerTradeManager {
                         getData(other).getGossip()
                             .add(
                                 playerId,
-                                com.marrybye.villagertradesbackport.common.reputation.GossipType.MINOR_POSITIVE,
-                                com.marrybye.villagertradesbackport.common.reputation.GossipType.REPUTATION_CHANGE_PER_EVENT);
+                                com.marrybye.villagertradesbackport.api.GossipType.MINOR_POSITIVE,
+                                com.marrybye.villagertradesbackport.api.GossipType.REPUTATION_CHANGE_PER_EVENT);
                     }
                 }
                 VillagerTradesBackport
@@ -929,12 +882,11 @@ public class VillagerTradeManager {
                 VillagerTradesBackport.debug("Invalid curing player UUID '{}': {}", curingUuid, e.toString());
             }
         }
-        VillageNamesCompat.onVillagerDataChanged(cured);
         syncToTracking(cured);
     }
 
     public static void addGossipToNearbyVillagers(EntityVillager center, EntityPlayer player,
-        com.marrybye.villagertradesbackport.common.reputation.GossipType type, int amount, double radius) {
+        com.marrybye.villagertradesbackport.api.GossipType type, int amount, double radius) {
         if (center == null || player == null
             || center.worldObj == null
             || center.worldObj.isRemote
@@ -958,7 +910,7 @@ public class VillagerTradeManager {
         return new PacketSyncVillagerData(
             villager.getEntityId(),
             data.getProfession()
-                .ordinal(),
+                .name(),
             data.getLevel(),
             data.getBiomeType()
                 .ordinal(),

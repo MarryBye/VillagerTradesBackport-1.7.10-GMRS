@@ -15,9 +15,9 @@ import net.minecraft.world.EnumDifficulty;
 import net.minecraft.world.EnumSkyBlock;
 import net.minecraft.world.World;
 
+import com.marrybye.villagertradesbackport.api.VillagerBiomeType;
 import com.marrybye.villagertradesbackport.common.ai.EntityAICrossbowAttack;
 import com.marrybye.villagertradesbackport.common.ai.EntityAIHoldGround;
-import com.marrybye.villagertradesbackport.common.data.VillagerBiomeType;
 import com.marrybye.villagertradesbackport.common.item.CrossbowShooting;
 import com.marrybye.villagertradesbackport.common.item.ModEnchantments;
 import com.marrybye.villagertradesbackport.common.item.ModItems;

@@ -12,7 +12,7 @@ import net.minecraft.entity.EntityLiving;
 import net.minecraft.world.World;
 
 import com.marrybye.villagertradesbackport.VillagerTradesBackport;
-import com.marrybye.villagertradesbackport.common.data.VillagerBiomeType;
+import com.marrybye.villagertradesbackport.api.VillagerBiomeType;
 
 import cpw.mods.fml.common.registry.EntityRegistry;
 

@@ -4,23 +4,30 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.world.World;
 import net.minecraftforge.common.MinecraftForge;
 
+import com.marrybye.villagertradesbackport.api.VillageApi;
+import com.marrybye.villagertradesbackport.common.ModBackend;
 import com.marrybye.villagertradesbackport.common.banner.ModBanners;
 import com.marrybye.villagertradesbackport.common.block.ModBlocks;
+import com.marrybye.villagertradesbackport.common.block.modern.ModernBlocks;
 import com.marrybye.villagertradesbackport.common.compat.BackhandCompat;
-import com.marrybye.villagertradesbackport.common.compat.VillageNamesCompat;
 import com.marrybye.villagertradesbackport.common.entity.ModEntities;
 import com.marrybye.villagertradesbackport.common.event.VillagerEventHandler;
 import com.marrybye.villagertradesbackport.common.inventory.ModGuiHandler;
 import com.marrybye.villagertradesbackport.common.item.ModEnchantments;
 import com.marrybye.villagertradesbackport.common.item.ModItems;
 import com.marrybye.villagertradesbackport.common.item.TotemHandler;
+import com.marrybye.villagertradesbackport.common.legacy.LegacyVillagers;
 import com.marrybye.villagertradesbackport.common.network.ModNetwork;
 import com.marrybye.villagertradesbackport.common.network.PacketGlow;
 import com.marrybye.villagertradesbackport.common.network.PacketSyncTradeState;
 import com.marrybye.villagertradesbackport.common.network.PacketTotemUsed;
+import com.marrybye.villagertradesbackport.common.trade.ProfessionTrades;
+import com.marrybye.villagertradesbackport.common.trade.WorkstationRegistry;
 import com.marrybye.villagertradesbackport.common.world.IllagerStructures;
+import com.marrybye.villagertradesbackport.common.world.ModernVillage;
 
 import cpw.mods.fml.common.event.FMLInitializationEvent;
+import cpw.mods.fml.common.event.FMLLoadCompleteEvent;
 import cpw.mods.fml.common.event.FMLPostInitializationEvent;
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
 import cpw.mods.fml.common.network.NetworkRegistry;
@@ -28,15 +35,18 @@ import cpw.mods.fml.common.network.NetworkRegistry;
 public class CommonProxy {
 
     public void preInit(FMLPreInitializationEvent event) {
+        VillageApi.install(new ModBackend());
         Config.synchronizeConfiguration(event.getSuggestedConfigurationFile());
         com.marrybye.villagertradesbackport.common.potion.ModPotions.init();
         ModNetwork.init();
         ModBlocks.init();
+        ModernBlocks.init();
         ModBanners.init();
         ModEntities.init();
         ModItems.init();
         ModEnchantments.init();
         IllagerStructures.init();
+        ModernVillage.init();
 
         VillagerTradesBackport.debug(
             "Configuration loaded from {} (trading={}, leveling={}, playerXp={}, workstations={}, restocking={}, "
@@ -64,13 +74,18 @@ public class CommonProxy {
 
     public void postInit(FMLPostInitializationEvent event) {
         com.marrybye.villagertradesbackport.common.compat.ModCompatItems.postInit();
-        com.marrybye.villagertradesbackport.common.trade.ProfessionTrades.warmUp();
         com.marrybye.villagertradesbackport.common.block.TileEntityMachineFurnace.initRecipeCache();
         com.marrybye.villagertradesbackport.common.trade.StonecutterRecipes.init();
         com.marrybye.villagertradesbackport.common.trade.SmithingRecipes.init();
-        com.marrybye.villagertradesbackport.common.trade.WorkstationRegistry.rebuild();
-        VillageNamesCompat.init();
         BackhandCompat.init();
+    }
+
+    /** Every mod has registered its villagers and items now. */
+    public void loadComplete(FMLLoadCompleteEvent event) {
+        ProfessionTrades.register();
+        LegacyVillagers.register();
+        Config.loadWorkstations();
+        WorkstationRegistry.rebuild();
     }
 
     /** Client-only packet handler hook; no-op on the dedicated server. */

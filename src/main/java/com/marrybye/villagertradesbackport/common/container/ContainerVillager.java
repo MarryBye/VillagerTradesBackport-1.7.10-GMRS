@@ -16,13 +16,12 @@ import net.minecraft.village.MerchantRecipe;
 import net.minecraft.village.MerchantRecipeList;
 import net.minecraft.world.World;
 
-import com.marrybye.villagertradesbackport.common.compat.VillageNamesCompat;
+import com.marrybye.villagertradesbackport.api.VillagerProfession;
 import com.marrybye.villagertradesbackport.common.data.VillagerDataIEEP;
 import com.marrybye.villagertradesbackport.common.network.ModNetwork;
 import com.marrybye.villagertradesbackport.common.network.PacketSyncTradeState;
 import com.marrybye.villagertradesbackport.common.trade.ITradeOffer;
 import com.marrybye.villagertradesbackport.common.trade.TradeItemMatcher;
-import com.marrybye.villagertradesbackport.common.trade.VillagerProfession;
 import com.marrybye.villagertradesbackport.common.trade.VillagerTradeManager;
 import com.marrybye.villagertradesbackport.mixins.AccessorMerchantRecipe;
 
@@ -157,9 +156,9 @@ public class ContainerVillager extends ContainerMerchant {
                 this.minXp = VillagerTradeManager.getMinXpForLevel(this.villagerLevel);
                 this.maxXp = VillagerTradeManager.getMaxXpForLevel(this.villagerLevel);
                 VillagerProfession prof = data.getProfession();
-                this.professionTitle = prof != null && prof.isRealProfession() ? prof.getTitle() : "";
+                this.professionTitle = prof != null && prof.isRealProfession() ? prof.name() : "";
             } else {
-                this.villagerLevel = VillageNamesCompat.getVillagerLevel(villager, recipes);
+                this.villagerLevel = estimateLevel(recipes);
                 this.villagerXp = 0;
                 this.minXp = 0;
                 this.maxXp = 10;
@@ -167,12 +166,17 @@ public class ContainerVillager extends ContainerMerchant {
             }
         } else {
             this.customName = "";
-            this.villagerLevel = VillageNamesCompat.getVillagerLevel(this.merchant, recipes);
+            this.villagerLevel = estimateLevel(recipes);
             this.villagerXp = 0;
             this.minXp = 0;
             this.maxXp = 10;
             this.professionTitle = "";
         }
+    }
+
+    /** Merchants of other mods have no level, so the number of their offers stands for it. */
+    private static int estimateLevel(MerchantRecipeList recipes) {
+        return recipes == null ? 1 : Math.max(1, Math.min(5, recipes.size() - 1));
     }
 
     public void sendSyncPacket(EntityPlayerMP playerMP) {

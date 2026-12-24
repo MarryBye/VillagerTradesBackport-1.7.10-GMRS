@@ -3,7 +3,7 @@
 	"modList": [{
 		"modid": "${modId}",
 		"name": "${modName}",
-		"description": "Backport of modern Minecraft villager trading mechanics (Village & Pillage 1.14+ and Villager Trade Rebalance), illagers, raids, woodland mansions and pillager outposts to 1.7.10.",
+		"description": "Backport of modern Minecraft villager trading mechanics (Village & Pillage 1.14+ and Villager Trade Rebalance), illagers, raids, modern villages, woodland mansions and pillager outposts to 1.7.10.",
 		"version": "${modVersion}",
 		"mcversion": "${minecraftVersion}",
 		"url": "https://github.com/MarryBye/VillagerTradesBackport-1.7.10-GMRS",
@@ -14,7 +14,7 @@
 		"screenshots": [],
 		"parent": "",
 		"requiredMods": ["mbui", "unimixins"],
-		"dependencies": ["etfuturum", "VillageNames"],
+		"dependencies": ["etfuturum"],
 		"dependants": [],
 		"useDependencyInformation": false
 	}]

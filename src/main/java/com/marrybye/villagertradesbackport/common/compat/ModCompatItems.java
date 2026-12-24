@@ -15,6 +15,7 @@ import net.minecraft.potion.PotionEffect;
 
 import com.marrybye.villagertradesbackport.common.banner.ModBanners;
 import com.marrybye.villagertradesbackport.common.block.ModBlocks;
+import com.marrybye.villagertradesbackport.common.block.modern.ModernBlocks;
 import com.marrybye.villagertradesbackport.common.item.ModItems;
 
 import cpw.mods.fml.common.registry.GameRegistry;
@@ -73,6 +74,17 @@ public class ModCompatItems {
         return fallback != null ? fallback.copy() : null;
     }
 
+    /** Item of a newer version: that of this mod, that of Et Futurum Requiem, or the fallback. */
+    public static ItemStack getModern(String name, int count, ItemStack fallback) {
+        ItemStack own = ModernBlocks.getStack(name, count);
+        if (own != null) {
+            return own;
+        }
+        ModernBlocks.Variant modern = ModernBlocks.find(name);
+        return modern != null && Item.getItemFromBlock(modern.block) != null ? modern.toStack(count)
+            : getItemStack("etfuturum", name, count, 0, fallback);
+    }
+
     public static ItemStack getNeorismItem(String name, int count, int meta) {
         return getItemStack("neorism", name, count, meta, null);
     }
@@ -82,7 +94,7 @@ public class ModCompatItems {
     }
 
     public static ItemStack getSweetBerries(int count) {
-        return getItemStack("etfuturum", "sweet_berries", count, 0, new ItemStack(Items.apple, count));
+        return getModern("sweet_berries", count, new ItemStack(Items.apple, count));
     }
 
     public static ItemStack getSuspiciousStew(int count) {
@@ -114,11 +126,11 @@ public class ModCompatItems {
     }
 
     public static ItemStack getLantern(int count) {
-        return getItemStack("etfuturum", "lantern", count, 0, new ItemStack(Blocks.torch, count * 4));
+        return getModern("lantern", count, new ItemStack(Blocks.torch, count * 4));
     }
 
     public static ItemStack getCampfire(int count) {
-        return getItemStack("etfuturum", "campfire", count, 0, new ItemStack(Blocks.torch, count * 4));
+        return getModern("campfire", count, new ItemStack(Blocks.torch, count * 4));
     }
 
     public static ItemStack getCrossbow(int count) {
@@ -138,33 +150,32 @@ public class ModCompatItems {
         return getItemStack("combatbackport", "shield", count, 0, new ItemStack(Items.iron_chestplate, count));
     }
 
-    // Et Futurum Requiem stores granite/diorite/andesite and their polished variants in etfuturum:stone metadata 1..6.
     public static ItemStack getGranite(int count) {
-        return getItemStack("etfuturum", "stone", count, 1, new ItemStack(Blocks.stone, count));
+        return getModern("granite", count, new ItemStack(Blocks.stone, count));
     }
 
     public static ItemStack getDiorite(int count) {
-        return getItemStack("etfuturum", "stone", count, 3, new ItemStack(Blocks.stone, count));
+        return getModern("diorite", count, new ItemStack(Blocks.stone, count));
     }
 
     public static ItemStack getAndesite(int count) {
-        return getItemStack("etfuturum", "stone", count, 5, new ItemStack(Blocks.stone, count));
+        return getModern("andesite", count, new ItemStack(Blocks.stone, count));
     }
 
     public static ItemStack getPolishedGranite(int count) {
-        return getItemStack("etfuturum", "stone", count, 2, new ItemStack(Blocks.stone, count));
+        return getModern("polished_granite", count, new ItemStack(Blocks.stone, count));
     }
 
     public static ItemStack getPolishedDiorite(int count) {
-        return getItemStack("etfuturum", "stone", count, 4, new ItemStack(Blocks.stone, count));
+        return getModern("polished_diorite", count, new ItemStack(Blocks.stone, count));
     }
 
     public static ItemStack getPolishedAndesite(int count) {
-        return getItemStack("etfuturum", "stone", count, 6, new ItemStack(Blocks.stone, count));
+        return getModern("polished_andesite", count, new ItemStack(Blocks.stone, count));
     }
 
     public static ItemStack getBeetroot(int count) {
-        return getItemStack("etfuturum", "beetroot", count, 0, new ItemStack(Items.carrot, count));
+        return getModern("beetroot", count, new ItemStack(Items.carrot, count));
     }
 
     public static ItemStack getLeatherHorseArmor(int count) {

@@ -1,12 +1,14 @@
 package com.marrybye.villagertradesbackport.client;
 
+import net.minecraft.util.StatCollector;
+
 import com.marrybye.mbui.api.MbConfigCategory;
 import com.marrybye.mbui.api.MbConfigScreenBuilder;
 import com.marrybye.mbui.api.MbConfigScreenProvider;
 import com.marrybye.mbui.ui.UiIcons;
 import com.marrybye.villagertradesbackport.Config;
 import com.marrybye.villagertradesbackport.VillagerTradesBackport;
-import com.marrybye.villagertradesbackport.common.trade.VillagerProfession;
+import com.marrybye.villagertradesbackport.api.VillagerProfession;
 
 public class VillagerConfigProvider implements MbConfigScreenProvider {
 
@@ -179,6 +181,13 @@ public class VillagerConfigProvider implements MbConfigScreenProvider {
             "config.villagertradesbackport.block.bell",
             () -> Config.enableBell,
             v -> Config.enableBell = v);
+        blockFlag(
+            builder,
+            blocks,
+            "enableModernBlocks",
+            "config.villagertradesbackport.block.modern_blocks",
+            () -> Config.enableModernBlocks,
+            v -> Config.enableModernBlocks = v);
         builder.bool(
             blocks,
             "config.villagertradesbackport.disableOwnBlocksWithEtFuturum",
@@ -198,8 +207,11 @@ public class VillagerConfigProvider implements MbConfigScreenProvider {
             }
             String key = profession.getAssetName();
             String label = "config.villagertradesbackport.workstation." + key;
+            if (!StatCollector.canTranslate(label)) {
+                label = ProfessionNames.get(profession);
+            }
             String tooltip = "config.villagertradesbackport.workstation.tooltip";
-            String defaultValue = joinCsv(Config.getDefaultWorkstations(profession));
+            String defaultValue = joinCsv(profession.getDefaultWorkstations());
             builder.string(overrides, label, tooltip, joinedEntry(profession), value -> {
                 String[] split = splitCsv(value);
                 Config.workstationOverrides.put(profession, split);
@@ -215,13 +227,6 @@ public class VillagerConfigProvider implements MbConfigScreenProvider {
             () -> Config.enableModernVillagerSkins,
             value -> Config.enableModernVillagerSkins = value,
             true);
-        builder.bool(
-            skins,
-            "config.villagertradesbackport.delegateSkinsToVillageNames",
-            "config.villagertradesbackport.delegateSkinsToVillageNames.tooltip",
-            () -> Config.delegateSkinsToVillageNames,
-            value -> Config.delegateSkinsToVillageNames = value,
-            false);
 
         MbConfigCategory reputation = builder
             .category("reputation", "config.villagertradesbackport.category.reputation", UiIcons.STAR);
@@ -327,6 +332,20 @@ public class VillagerConfigProvider implements MbConfigScreenProvider {
             .category("structures", "config.villagertradesbackport.category.structures", UiIcons.MAP);
         builder.bool(
             structures,
+            "config.villagertradesbackport.enableModernVillages",
+            "config.villagertradesbackport.enableModernVillages.tooltip",
+            () -> Config.enableModernVillages,
+            value -> Config.enableModernVillages = value,
+            true);
+        builder.bool(
+            structures,
+            "config.villagertradesbackport.enableLegacyBuildings",
+            "config.villagertradesbackport.enableLegacyBuildings.tooltip",
+            () -> Config.enableLegacyBuildings,
+            value -> Config.enableLegacyBuildings = value,
+            true);
+        builder.bool(
+            structures,
             "config.villagertradesbackport.enableMansions",
             "config.villagertradesbackport.enableMansions.tooltip",
             () -> Config.enableMansions,
@@ -421,7 +440,7 @@ public class VillagerConfigProvider implements MbConfigScreenProvider {
         return () -> {
             String[] values = Config.workstationOverrides.get(profession);
             if (values == null) {
-                values = Config.getDefaultWorkstations(profession);
+                values = profession.getDefaultWorkstations();
             }
             return joinCsv(values);
         };

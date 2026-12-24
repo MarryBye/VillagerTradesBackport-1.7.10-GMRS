@@ -4,7 +4,7 @@ import java.util.UUID;
 
 import net.minecraft.nbt.NBTTagCompound;
 
-import com.marrybye.villagertradesbackport.common.trade.VillagerProfession;
+import com.marrybye.villagertradesbackport.api.VillagerProfession;
 
 public class PoiEntry {
 

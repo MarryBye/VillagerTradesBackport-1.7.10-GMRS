@@ -22,8 +22,8 @@ import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.chunk.storage.ExtendedBlockStorage;
 
 import com.marrybye.villagertradesbackport.VillagerTradesBackport;
+import com.marrybye.villagertradesbackport.api.VillagerProfession;
 import com.marrybye.villagertradesbackport.common.data.VillagerDataIEEP;
-import com.marrybye.villagertradesbackport.common.trade.VillagerProfession;
 import com.marrybye.villagertradesbackport.common.trade.WorkstationRegistry;
 
 /**

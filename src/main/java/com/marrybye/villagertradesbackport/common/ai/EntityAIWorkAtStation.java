@@ -8,8 +8,9 @@ import net.minecraft.entity.passive.EntityVillager;
 import net.minecraft.village.MerchantRecipeList;
 
 import com.marrybye.villagertradesbackport.Config;
+import com.marrybye.villagertradesbackport.api.VillagerProfession;
 import com.marrybye.villagertradesbackport.common.data.VillagerDataIEEP;
-import com.marrybye.villagertradesbackport.common.trade.VillagerProfession;
+import com.marrybye.villagertradesbackport.common.raid.VillageRaids;
 import com.marrybye.villagertradesbackport.common.trade.VillagerTradeManager;
 import com.marrybye.villagertradesbackport.common.trade.WorkstationRegistry;
 import com.marrybye.villagertradesbackport.mixins.AccessorEntityVillager;
@@ -60,7 +61,8 @@ public class EntityAIWorkAtStation extends EntityAIBase {
         }
         if (!VillagerTradeManager.isCustomizableVillager(this.villager) || this.villager.isChild()
             || this.villager.isTrading()
-            || !this.villager.isEntityAlive()) {
+            || !this.villager.isEntityAlive()
+            || VillageRaids.isUnderRaid(this.villager)) {
             return false;
         }
         if (VillagerTradeManager.isTradeLocked(this.villager)) {
@@ -86,7 +88,7 @@ public class EntityAIWorkAtStation extends EntityAIBase {
         VillagerTradeManager.tryGiveHeroGift(this.villager);
 
         VillagerProfession profession = data.getProfession();
-        if (!profession.isRealProfession() || !data.hasJobSite()) {
+        if (!profession.isRealProfession() || !data.hasJobSite() && WorkstationRegistry.hasWorkstation(profession)) {
             this.scheduleRetry(100, 200);
             return false;
         }
@@ -94,7 +96,7 @@ public class EntityAIWorkAtStation extends EntityAIBase {
             this.scheduleRetry(100, 200);
             return false;
         }
-        this.returning = this.isFarFromWork(data);
+        this.returning = data.hasJobSite() && this.isFarFromWork(data);
         if (!this.returning && data.getRestocksToday() >= Config.restocksPerDay) {
             this.scheduleRetry(200, 320);
             return false;
@@ -112,6 +114,11 @@ public class EntityAIWorkAtStation extends EntityAIBase {
         MerchantRecipeList buyList = ((AccessorEntityVillager) this.villager).getBuyingList();
         if (!this.returning && (buyList == null || !VillagerTradeManager.needsRestock(buyList))) {
             this.scheduleRetry(160, 260);
+            return false;
+        }
+        if (!data.hasJobSite()) {
+            VillagerTradeManager.restock(this.villager);
+            this.scheduleRetry(200, 320);
             return false;
         }
         if (!data.isJobSiteInCurrentDimension()) {
@@ -175,7 +182,7 @@ public class EntityAIWorkAtStation extends EntityAIBase {
         if (this.villager.getDistanceSq(this.jobX + 0.5D, this.jobY + 0.5D, this.jobZ + 0.5D) <= WORK_DISTANCE_SQ) {
             return true;
         }
-        if (WorkstationPath.moveCloser(this.villager, this.jobX, this.jobY, this.jobZ)) {
+        if (VillagerPath.moveCloser(this.villager, this.jobX, this.jobY, this.jobZ, 0.6D)) {
             return true;
         }
         int[][] neighbours = new int[][] { { this.jobX + 1, this.jobY, this.jobZ },
@@ -210,10 +217,11 @@ public class EntityAIWorkAtStation extends EntityAIBase {
             || !this.villager.isEntityAlive()
             || this.villager.isChild()
             || this.villager.isTrading()
-            || VillagerTradeManager.isTradeLocked(this.villager)) {
+            || VillagerTradeManager.isTradeLocked(this.villager)
+            || VillageRaids.isUnderRaid(this.villager)) {
             return false;
         }
-        if (this.returning && WorkstationPath.isInRange(this.villager, this.jobX, this.jobY, this.jobZ)) {
+        if (this.returning && VillagerPath.isInRange(this.villager, this.jobX, this.jobY, this.jobZ)) {
             return false;
         }
         if (this.villager.getDistanceSq(this.jobX + 0.5D, this.jobY + 0.5D, this.jobZ + 0.5D) <= WORK_DISTANCE_SQ) {
@@ -225,7 +233,7 @@ public class EntityAIWorkAtStation extends EntityAIBase {
         }
         if (this.villager.getNavigator()
             .noPath()) {
-            if (WorkstationPath.moveCloser(this.villager, this.jobX, this.jobY, this.jobZ)) {
+            if (VillagerPath.moveCloser(this.villager, this.jobX, this.jobY, this.jobZ, 0.6D)) {
                 return true;
             }
             if (++this.stuckTicks > 80) {

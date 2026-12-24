@@ -2,8 +2,8 @@ package com.marrybye.villagertradesbackport.client.renderer.villager;
 
 import net.minecraft.util.ResourceLocation;
 
-import com.marrybye.villagertradesbackport.common.data.VillagerBiomeType;
-import com.marrybye.villagertradesbackport.common.trade.VillagerProfession;
+import com.marrybye.villagertradesbackport.api.VillagerBiomeType;
+import com.marrybye.villagertradesbackport.api.VillagerProfession;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -30,18 +30,10 @@ public final class VillagerTextureResolver {
         if (profession == null) {
             return true;
         }
-        switch (profession) {
-            case FARMER:
-            case FISHERMAN:
-            case FLETCHER:
-            case LIBRARIAN:
-            case SHEPHERD:
-                return false;
-            case BUTCHER:
-                return type != VillagerBiomeType.DESERT && type != VillagerBiomeType.SNOW;
-            default:
-                return true;
+        if (profession == VillagerProfession.BUTCHER) {
+            return type != VillagerBiomeType.DESERT && type != VillagerBiomeType.SNOW;
         }
+        return !profession.hidesBiomeHat();
     }
 
     public static ResourceLocation getBiomeTexture(VillagerBiomeType type) {
@@ -52,12 +44,7 @@ public final class VillagerTextureResolver {
     }
 
     public static ResourceLocation getProfessionTexture(VillagerProfession profession) {
-        if (profession == null || profession == VillagerProfession.NONE) {
-            return null;
-        }
-        return new ResourceLocation(
-            "villagertradesbackport",
-            "textures/entity/villager/profession/" + profession.getAssetName() + ".png");
+        return profession == null ? null : profession.getTexture();
     }
 
     public static ResourceLocation getLevelTexture(int level) {

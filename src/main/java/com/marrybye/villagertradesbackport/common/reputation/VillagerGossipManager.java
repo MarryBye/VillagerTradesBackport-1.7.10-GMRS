@@ -12,6 +12,8 @@ import java.util.UUID;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 
+import com.marrybye.villagertradesbackport.api.GossipType;
+
 /**
  * Per-villager gossip storage and reputation calculation. Mirrors the 1.14+ GossipContainer rules: values are clamped
  * to the type maximum, discarded below 2, decayed once per Minecraft day and transferred between villagers with the

@@ -3,6 +3,7 @@ package com.marrybye.villagertradesbackport.common.ai;
 import net.minecraft.entity.ai.EntityAIBase;
 import net.minecraft.entity.passive.EntityVillager;
 
+import com.marrybye.villagertradesbackport.common.raid.VillageRaids;
 import com.marrybye.villagertradesbackport.common.trade.VillagerTradeManager;
 
 /**
@@ -23,7 +24,7 @@ public class EntityAILevelUpRest extends EntityAIBase {
         if (this.villager == null || this.villager.worldObj == null || this.villager.worldObj.isRemote) {
             return false;
         }
-        return VillagerTradeManager.isTradeLocked(this.villager)
+        return VillagerTradeManager.isTradeLocked(this.villager) && !VillageRaids.isUnderRaid(this.villager)
             && VillagerTradeManager.isCustomizableVillager(this.villager);
     }
 

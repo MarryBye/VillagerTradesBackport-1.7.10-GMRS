@@ -11,7 +11,7 @@ import net.minecraft.world.biome.BiomeGenBase;
 
 import com.marrybye.villagertradesbackport.Config;
 import com.marrybye.villagertradesbackport.VillagerTradesBackport;
-import com.marrybye.villagertradesbackport.common.data.VillagerBiomeType;
+import com.marrybye.villagertradesbackport.api.VillagerBiomeType;
 import com.marrybye.villagertradesbackport.common.entity.EntityPillager;
 import com.marrybye.villagertradesbackport.common.entity.EntityRaider;
 import com.marrybye.villagertradesbackport.common.entity.ModEntities;

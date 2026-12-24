@@ -10,9 +10,9 @@ import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 
+import com.marrybye.villagertradesbackport.api.VillagerProfession;
 import com.marrybye.villagertradesbackport.common.compat.ModCompatItems;
 import com.marrybye.villagertradesbackport.common.data.VillagerDataIEEP;
-import com.marrybye.villagertradesbackport.common.trade.VillagerProfession;
 import com.marrybye.villagertradesbackport.common.trade.VillagerTradeManager;
 
 /**
@@ -95,8 +95,13 @@ public final class HeroOfVillageGifts {
         }
         VillagerProfession profession = VillagerTradeManager.getData(villager)
             .getProfession();
-        switch (profession) {
-            case ARMORER:
+        List<ItemStack> gifts = profession.getHeroGifts();
+        if (!gifts.isEmpty()) {
+            return gifts.get(random.nextInt(gifts.size()))
+                .copy();
+        }
+        switch (profession.name()) {
+            case "ARMORER":
                 switch (random.nextInt(4)) {
                     case 0:
                         return new ItemStack(Items.chainmail_helmet);
@@ -107,7 +112,7 @@ public final class HeroOfVillageGifts {
                     default:
                         return new ItemStack(Items.chainmail_boots);
                 }
-            case BUTCHER:
+            case "BUTCHER":
                 switch (random.nextInt(5)) {
                     case 0:
                         return ModCompatItems
@@ -121,11 +126,11 @@ public final class HeroOfVillageGifts {
                     default:
                         return ModCompatItems.getCookedMutton(1);
                 }
-            case CARTOGRAPHER:
+            case "CARTOGRAPHER":
                 return random.nextBoolean() ? new ItemStack(Items.map) : new ItemStack(Items.paper);
-            case CLERIC:
+            case "CLERIC":
                 return random.nextBoolean() ? new ItemStack(Items.redstone) : new ItemStack(Items.dye, 1, 4);
-            case FARMER:
+            case "FARMER":
                 switch (random.nextInt(3)) {
                     case 0:
                         return new ItemStack(Items.bread);
@@ -134,19 +139,19 @@ public final class HeroOfVillageGifts {
                     default:
                         return new ItemStack(Items.cookie);
                 }
-            case FISHERMAN:
+            case "FISHERMAN":
                 return new ItemStack(Items.fish, 1, random.nextBoolean() ? 0 : 1);
-            case FLETCHER:
+            case "FLETCHER":
                 return random.nextInt(3) == 0 ? ModCompatItems.getTippedArrow(1) : new ItemStack(Items.arrow, 1);
-            case LEATHERWORKER:
+            case "LEATHERWORKER":
                 return new ItemStack(Items.leather);
-            case LIBRARIAN:
+            case "LIBRARIAN":
                 return new ItemStack(Items.book);
-            case MASON:
+            case "MASON":
                 return new ItemStack(Blocks.clay);
-            case SHEPHERD:
+            case "SHEPHERD":
                 return new ItemStack(Blocks.wool, 1, random.nextInt(16));
-            case TOOLSMITH:
+            case "TOOLSMITH":
                 switch (random.nextInt(4)) {
                     case 0:
                         return new ItemStack(Items.stone_pickaxe);
@@ -157,7 +162,7 @@ public final class HeroOfVillageGifts {
                     default:
                         return new ItemStack(Items.stone_shovel);
                 }
-            case WEAPONSMITH:
+            case "WEAPONSMITH":
                 switch (random.nextInt(3)) {
                     case 0:
                         return new ItemStack(Items.stone_axe);
@@ -166,8 +171,6 @@ public final class HeroOfVillageGifts {
                     default:
                         return new ItemStack(Items.iron_axe);
                 }
-            case NITWIT:
-            case NONE:
             default:
                 return new ItemStack(Items.wheat_seeds);
         }

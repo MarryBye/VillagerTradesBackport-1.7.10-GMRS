@@ -11,10 +11,10 @@ import net.minecraftforge.client.event.GuiOpenEvent;
 import net.minecraftforge.event.entity.player.ItemTooltipEvent;
 
 import com.marrybye.villagertradesbackport.Config;
+import com.marrybye.villagertradesbackport.api.VillagerProfession;
 import com.marrybye.villagertradesbackport.client.gui.GuiVillager;
 import com.marrybye.villagertradesbackport.common.block.ModBlocks;
 import com.marrybye.villagertradesbackport.common.container.ContainerVillager;
-import com.marrybye.villagertradesbackport.common.trade.VillagerProfession;
 import com.marrybye.villagertradesbackport.common.trade.VillagerTradeManager;
 import com.marrybye.villagertradesbackport.mixins.AccessorGuiMerchant;
 

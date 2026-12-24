@@ -7,8 +7,9 @@ import net.minecraft.world.World;
 import net.minecraftforge.common.IExtendedEntityProperties;
 
 import com.marrybye.villagertradesbackport.VillagerTradesBackport;
+import com.marrybye.villagertradesbackport.api.VillagerBiomeType;
+import com.marrybye.villagertradesbackport.api.VillagerProfession;
 import com.marrybye.villagertradesbackport.common.reputation.VillagerGossipManager;
-import com.marrybye.villagertradesbackport.common.trade.VillagerProfession;
 
 /**
  * Persistent, network-synchronized state of a villager managed by this mod. Replaces the old getEntityData() tags
@@ -47,6 +48,8 @@ public class VillagerDataIEEP implements IExtendedEntityProperties {
     /** Transient runtime flag: AI goals are re-added whenever a villager instance is created or loaded. */
     private transient boolean aiTasksAdded;
     private transient long nextHeroGiftTick;
+    /** World total time of the last bell in hearing distance, or 0. */
+    private transient long heardBellTick;
 
     public long getNextHeroGiftTick() {
         return this.nextHeroGiftTick;
@@ -229,6 +232,14 @@ public class VillagerDataIEEP implements IExtendedEntityProperties {
         this.lastGossipDecayTick = tick;
     }
 
+    public long getHeardBellTick() {
+        return this.heardBellTick;
+    }
+
+    public void setHeardBellTick(long tick) {
+        this.heardBellTick = tick;
+    }
+
     public VillagerGossipManager getGossip() {
         return this.gossip;
     }
@@ -245,11 +256,7 @@ public class VillagerDataIEEP implements IExtendedEntityProperties {
         boolean found = false;
         if (old.hasKey("VTB_ProfessionName")) {
             found = true;
-            try {
-                this.setProfession(VillagerProfession.valueOf(old.getString("VTB_ProfessionName")));
-            } catch (IllegalArgumentException e) {
-                this.setProfession(VillagerProfession.NONE);
-            }
+            this.setProfession(VillagerProfession.fromName(old.getString("VTB_ProfessionName")));
         }
         if (old.hasKey("VTB_Xp")) {
             found = true;
@@ -359,11 +366,7 @@ public class VillagerDataIEEP implements IExtendedEntityProperties {
         }
         NBTTagCompound data = compound.getCompoundTag(NBT_KEY);
         this.managed = data.getBoolean("Managed");
-        try {
-            this.profession = VillagerProfession.valueOf(data.getString("Profession"));
-        } catch (IllegalArgumentException e) {
-            this.profession = VillagerProfession.NONE;
-        }
+        this.profession = VillagerProfession.fromName(data.getString("Profession"));
         this.xp = Math.max(0, data.getInteger("Xp"));
         this.level = data.hasKey("Level") ? Math.max(1, Math.min(5, data.getInteger("Level"))) : computeLevel(this.xp);
         if (data.hasKey("BiomeType")) {

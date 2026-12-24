@@ -3,8 +3,8 @@ package com.marrybye.villagertradesbackport.common.raid;
 import java.util.ArrayList;
 import java.util.List;
 
+import net.minecraft.block.BlockBed;
 import net.minecraft.entity.passive.EntityVillager;
-import net.minecraft.init.Blocks;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.ChunkCoordinates;
 import net.minecraft.util.MathHelper;
@@ -42,6 +42,40 @@ public final class VillageLocator {
         WorkstationPoiData poi = WorkstationPoiData.get(world);
         return poi != null && !poi.getClaimedNear(x, z, WORKSTATION_RADIUS + distance)
             .isEmpty();
+    }
+
+    /** Places behind the doors of nearby houses where villagers can hide. */
+    public static List<int[]> findShelters(World world, double x, double y, double z, int radius) {
+        List<int[]> shelters = new ArrayList<int[]>();
+        int blockX = MathHelper.floor_double(x);
+        int blockY = MathHelper.floor_double(y);
+        int blockZ = MathHelper.floor_double(z);
+        Village village = world.villageCollectionObj == null ? null
+            : world.villageCollectionObj.findNearestVillage(blockX, blockY, blockZ, radius);
+        if (village == null) {
+            return shelters;
+        }
+        int[] nearest = null;
+        int best = Integer.MAX_VALUE;
+        @SuppressWarnings("unchecked")
+        List<VillageDoorInfo> doors = village.getVillageDoorInfoList();
+        for (VillageDoorInfo door : doors) {
+            int[] inside = { door.getInsidePosX(), door.getInsidePosY(), door.getInsidePosZ() };
+            if (world.canBlockSeeTheSky(inside[0], inside[1], inside[2])) {
+                continue;
+            }
+            int distance = door.getDistanceSquared(blockX, blockY, blockZ);
+            if (distance <= radius * radius) {
+                shelters.add(inside);
+            } else if (distance < best) {
+                best = distance;
+                nearest = inside;
+            }
+        }
+        if (shelters.isEmpty() && nearest != null) {
+            shelters.add(nearest);
+        }
+        return shelters;
     }
 
     /** Positions raiders search one after another: house doors and claimed workstations. */
@@ -127,7 +161,7 @@ public final class VillageLocator {
                     continue;
                 }
                 for (int dy = -6; dy <= 6; ++dy) {
-                    if (world.getBlock(x + dx, y + dy, z + dz) == Blocks.bed) {
+                    if (world.getBlock(x + dx, y + dy, z + dz) instanceof BlockBed) {
                         return true;
                     }
                 }

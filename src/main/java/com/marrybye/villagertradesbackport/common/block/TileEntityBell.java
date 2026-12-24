@@ -11,8 +11,9 @@ import net.minecraftforge.common.util.ForgeDirection;
 
 import com.marrybye.villagertradesbackport.common.entity.RaiderData;
 import com.marrybye.villagertradesbackport.common.network.ModNetwork;
+import com.marrybye.villagertradesbackport.common.raid.VillageRaids;
 
-/** 26.4 BellBlockEntity: a ringing bell answers nearby raiders and makes them glow. */
+/** 26.4 BellBlockEntity: a ringing bell makes nearby raiders glow and warns the villagers. */
 public class TileEntityBell extends TileEntity {
 
     private static final int EVENT_RING = 1;
@@ -69,6 +70,7 @@ public class TileEntityBell extends TileEntity {
             return super.receiveClientEvent(id, value);
         }
         this.findNearbyEntities();
+        VillageRaids.alarm(this.worldObj, this.xCoord + 0.5D, this.yCoord + 0.5D, this.zCoord + 0.5D);
         this.resonationTicks = 0;
         this.swing = ForgeDirection.getOrientation(value);
         this.ticks = 0;

@@ -4,47 +4,36 @@ import static com.marrybye.villagertradesbackport.common.trade.TradeOfferFactory
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.EnumMap;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Random;
 
+import net.minecraft.entity.passive.EntityVillager;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.village.MerchantRecipe;
 
+import com.marrybye.villagertradesbackport.api.TradeGenerator;
+import com.marrybye.villagertradesbackport.api.VillagerBiomeType;
+import com.marrybye.villagertradesbackport.api.VillagerProfession;
 import com.marrybye.villagertradesbackport.common.banner.BannerPattern;
 import com.marrybye.villagertradesbackport.common.compat.ModCompatItems;
 import com.marrybye.villagertradesbackport.common.item.ModItems;
-import com.marrybye.villagertradesbackport.common.trade.TradeOfferFactory.ITradeGenerator;
 
 public class ProfessionTrades {
 
-    private static final Map<VillagerProfession, Map<Integer, List<ITradeGenerator>>> POOLS = new EnumMap<>(
-        VillagerProfession.class);
+    private static boolean registered;
 
-    static {
-        for (VillagerProfession prof : VillagerProfession.values()) {
-            POOLS.put(prof, new HashMap<>());
-            for (int lvl = 1; lvl <= 5; lvl++) {
-                POOLS.get(prof)
-                    .put(lvl, new ArrayList<>());
-            }
+    private static void add(VillagerProfession prof, int level, TradeGenerator gen) {
+        prof.addTrade(level, gen);
+    }
+
+    /** Fills the built-in professions once every mod has registered its items. */
+    public static void register() {
+        if (!registered) {
+            registered = true;
+            initTrades();
         }
-        initTrades();
-    }
-
-    private static void add(VillagerProfession prof, int level, ITradeGenerator gen) {
-        POOLS.get(prof)
-            .get(level)
-            .add(gen);
-    }
-
-    /** Forces the optional-mod item resolution after every mod has registered its items. */
-    public static void warmUp() {
-        // Static initialization is the only side effect.
     }
 
     private static void initTrades() {
@@ -826,26 +815,22 @@ public class ProfessionTrades {
         add(VillagerProfession.WEAPONSMITH, 5, enchantedGear(13, 27, Items.diamond_sword, 20, 39, 3, 30, 0.2F));
     }
 
-    public static List<MerchantRecipe> generateTradesForTier(VillagerProfession prof, int level, Random random,
-        int count, List<?> existingTrades, com.marrybye.villagertradesbackport.common.data.VillagerBiomeType biome) {
+    public static List<MerchantRecipe> generateTradesForTier(EntityVillager villager, VillagerProfession prof,
+        int level, int count, List<?> existingTrades, VillagerBiomeType biome) {
+        Random random = villager.getRNG();
         if (prof == null || prof == VillagerProfession.NITWIT) {
             return Collections.emptyList();
         }
-        Map<Integer, List<ITradeGenerator>> levelMap = POOLS.get(prof);
-        if (levelMap == null) return Collections.emptyList();
-        List<ITradeGenerator> pool = levelMap.get(level);
-        if (pool == null || pool.isEmpty()) return Collections.emptyList();
-
-        List<ITradeGenerator> shuffled = new ArrayList<>(pool);
+        List<TradeGenerator> shuffled = new ArrayList<>(prof.getTrades(level));
         Collections.shuffle(shuffled, random);
 
         List<MerchantRecipe> result = new ArrayList<>(count);
-        for (ITradeGenerator gen : shuffled) {
+        for (TradeGenerator gen : shuffled) {
             if (result.size() >= count) break;
 
             MerchantRecipe candidate = null;
             for (int attempt = 0; attempt < 8; attempt++) {
-                MerchantRecipe testRecipe = gen.generate(random, biome, level);
+                MerchantRecipe testRecipe = gen.generate(villager, biome, level, random);
                 if (testRecipe == null) continue;
                 if (!VillagerTradeManager.isRecipeDuplicateOfAny(existingTrades, testRecipe)
                     && !VillagerTradeManager.isRecipeDuplicateOfAny(result, testRecipe)) {

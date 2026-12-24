@@ -70,6 +70,11 @@ public class BlockComposter extends Block {
         addItem(Item.getItemFromBlock(Blocks.waterlily), 0.65F, -1);
     }
 
+    /** Lets the composter take an item. */
+    public static void addCompost(Item item, float chance) {
+        add(item, chance);
+    }
+
     private static void add(Item item, float chance) {
         COMPOST_CHANCES.put(item, chance);
     }

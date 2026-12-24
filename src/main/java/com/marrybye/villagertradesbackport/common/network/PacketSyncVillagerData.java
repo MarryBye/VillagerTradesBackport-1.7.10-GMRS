@@ -2,6 +2,7 @@ package com.marrybye.villagertradesbackport.common.network;
 
 import com.marrybye.villagertradesbackport.VillagerTradesBackport;
 
+import cpw.mods.fml.common.network.ByteBufUtils;
 import cpw.mods.fml.common.network.simpleimpl.IMessage;
 import cpw.mods.fml.common.network.simpleimpl.IMessageHandler;
 import cpw.mods.fml.common.network.simpleimpl.MessageContext;
@@ -13,7 +14,7 @@ import io.netty.buffer.ByteBuf;
 public class PacketSyncVillagerData implements IMessage {
 
     private int entityId;
-    private int professionOrdinal;
+    private String profession;
     private int level;
     private int biomeOrdinal;
     private boolean managed;
@@ -21,10 +22,10 @@ public class PacketSyncVillagerData implements IMessage {
 
     public PacketSyncVillagerData() {}
 
-    public PacketSyncVillagerData(int entityId, int professionOrdinal, int level, int biomeOrdinal, boolean managed,
+    public PacketSyncVillagerData(int entityId, String profession, int level, int biomeOrdinal, boolean managed,
         boolean hasJobSite) {
         this.entityId = entityId;
-        this.professionOrdinal = professionOrdinal;
+        this.profession = profession;
         this.level = level;
         this.biomeOrdinal = biomeOrdinal;
         this.managed = managed;
@@ -35,8 +36,8 @@ public class PacketSyncVillagerData implements IMessage {
         return this.entityId;
     }
 
-    public int getProfessionOrdinal() {
-        return this.professionOrdinal;
+    public String getProfession() {
+        return this.profession;
     }
 
     public int getLevel() {
@@ -58,7 +59,7 @@ public class PacketSyncVillagerData implements IMessage {
     @Override
     public void fromBytes(ByteBuf buf) {
         this.entityId = buf.readInt();
-        this.professionOrdinal = buf.readUnsignedByte();
+        this.profession = ByteBufUtils.readUTF8String(buf);
         this.level = buf.readUnsignedByte();
         this.biomeOrdinal = buf.readUnsignedByte();
         this.managed = buf.readBoolean();
@@ -68,7 +69,7 @@ public class PacketSyncVillagerData implements IMessage {
     @Override
     public void toBytes(ByteBuf buf) {
         buf.writeInt(this.entityId);
-        buf.writeByte(this.professionOrdinal & 0xFF);
+        ByteBufUtils.writeUTF8String(buf, this.profession);
         buf.writeByte(this.level & 0xFF);
         buf.writeByte(this.biomeOrdinal & 0xFF);
         buf.writeBoolean(this.managed);

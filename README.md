@@ -6,8 +6,9 @@ Villager Trades Backport adds persistent villager levels and experience, the mod
 tables for every profession, all eleven modern workstation blocks with a cached POI index and villager AI,
 workstation-based restocking and demand pricing, gossip reputation and zombie villager curing, Bad Omen and Hero of the
 Village effects, full 1.14 raids with pillagers, vindicators, evokers, vexes, witches and ravagers dressed for the climate, patrols,
-woodland mansions and pillager outposts, crossbows, the Totem of Undying, banners with a working loom, a bell that shows raiders through walls, layered biome/profession/level villager skins, and an optional
-Trade Rebalance librarian mode. See `docs/FEATURES.md` for the full feature list and 1.7.10 adaptations.
+the villages of modern plains, deserts, savannas, taigas and snowy plains with the building blocks they are made of, woodland mansions and pillager outposts, crossbows, the Totem of Undying, banners with a working loom, a bell that shows raiders through walls, layered biome/profession/level villager skins, and an optional
+Trade Rebalance librarian mode. See `docs/FEATURES.md` for the full feature list and 1.7.10 adaptations, and `docs/API.md` for
+adding professions, buildings and raids from other mods.
 
 ## Requirements
 
@@ -24,7 +25,7 @@ UniMixins provides Mixin support. MBUI provides the in-game configuration screen
 the workstation and overlay screens; download the release jar from its releases page. The villager trade screen
 deliberately follows the 26.4 `MerchantScreen` with vanilla widgets and copied 26.4 sprites.
 
-Optional: VillageNames, Et Futurum Requiem, Tinkers' Construct, Backhand,
+Optional: Et Futurum Requiem, Tinkers' Construct, Backhand,
 [Neorism](https://github.com/MarryBye/Neorism-1.7.10-GMRS/releases),
 [Combat Backport](https://github.com/MarryBye/CombatBackport-1.7.10-GMRS/releases).
 

@@ -13,10 +13,11 @@ import net.minecraft.util.MathHelper;
 import net.minecraft.world.EnumDifficulty;
 
 import com.marrybye.villagertradesbackport.Config;
-import com.marrybye.villagertradesbackport.common.data.VillagerBiomeType;
+import com.marrybye.villagertradesbackport.api.VillageRaid;
+import com.marrybye.villagertradesbackport.api.VillagerBiomeType;
 
 /** Persistent state of one raid. */
-public class Raid {
+public class Raid implements VillageRaid {
 
     public enum Status {
         ONGOING,
@@ -146,6 +147,7 @@ public class Raid {
         return this.status;
     }
 
+    @Override
     public boolean isOngoing() {
         return this.status == Status.ONGOING;
     }
@@ -156,6 +158,44 @@ public class Raid {
 
     public boolean isOver() {
         return this.status == Status.VICTORY || this.status == Status.LOSS;
+    }
+
+    @Override
+    public String getSource() {
+        return ILLAGERS;
+    }
+
+    @Override
+    public Phase getPhase() {
+        switch (this.status) {
+            case ONGOING:
+                return this.groupsSpawned == 0 || this.members.isEmpty() && this.hasMoreWaves() ? Phase.PREPARING
+                    : Phase.ACTIVE;
+            case VICTORY:
+                return Phase.WON;
+            default:
+                return Phase.LOST;
+        }
+    }
+
+    @Override
+    public int getCenterX() {
+        return this.centerX;
+    }
+
+    @Override
+    public int getCenterY() {
+        return this.centerY;
+    }
+
+    @Override
+    public int getCenterZ() {
+        return this.centerZ;
+    }
+
+    @Override
+    public int getRadius() {
+        return RaidManager.RAID_RADIUS;
     }
 
     private boolean isFinalWave() {

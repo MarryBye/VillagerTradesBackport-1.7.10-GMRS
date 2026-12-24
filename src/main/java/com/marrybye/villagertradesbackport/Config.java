@@ -1,12 +1,12 @@
 package com.marrybye.villagertradesbackport;
 
 import java.io.File;
-import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.Map;
 
 import net.minecraftforge.common.config.Configuration;
 
-import com.marrybye.villagertradesbackport.common.trade.VillagerProfession;
+import com.marrybye.villagertradesbackport.api.VillagerProfession;
 
 public class Config {
 
@@ -61,16 +61,16 @@ public class Config {
     public static boolean enableFletchingTable = true;
     public static boolean enableBell = true;
 
-    /** Disable every own workstation block when the matching Et Futurum Requiem block is installed. */
+    /** Register the building blocks of newer versions that villages are made of. */
+    public static boolean enableModernBlocks = true;
+    /** Leave out every own block that Et Futurum Requiem has as well. */
     public static boolean disableOwnBlocksWithEtFuturum = true;
 
     /** Per-profession workstation block lists in modid:blockname or modid:blockname@meta format. */
-    public static final Map<VillagerProfession, String[]> workstationOverrides = new EnumMap<VillagerProfession, String[]>(
-        VillagerProfession.class);
+    public static final Map<VillagerProfession, String[]> workstationOverrides = new HashMap<VillagerProfession, String[]>();
 
     // --- Skins ---
     public static boolean enableModernVillagerSkins = true;
-    public static boolean delegateSkinsToVillageNames = false;
 
     // --- Reputation ---
     public static boolean enableReputation = true;
@@ -95,6 +95,10 @@ public class Config {
     public static String[] badOmenSourceEntities = new String[0];
 
     // --- Illager structures ---
+    /** Generate the 1.14 villages of every biome style instead of the 1.7.10 ones. */
+    public static boolean enableModernVillages = true;
+    /** Let houses that other mods registered with Forge appear in these villages. */
+    public static boolean enableLegacyBuildings = true;
     public static boolean enableMansions = true;
     /** Average distance between woodland mansions in chunks. */
     public static int mansionSpacing = 80;
@@ -115,56 +119,6 @@ public class Config {
     // --- Potions ---
     public static int badOmenPotionId = -1;
     public static int heroOfVillagePotionId = -1;
-
-    private static final Map<VillagerProfession, String[]> DEFAULT_WORKSTATIONS = new EnumMap<VillagerProfession, String[]>(
-        VillagerProfession.class);
-
-    static {
-        DEFAULT_WORKSTATIONS.put(
-            VillagerProfession.ARMORER,
-            new String[] { "villagertradesbackport:blast_furnace", "minecraft:furnace", "minecraft:lit_furnace",
-                "etfuturum:blast_furnace", "etfuturum:lit_blast_furnace" });
-        DEFAULT_WORKSTATIONS.put(
-            VillagerProfession.BUTCHER,
-            new String[] { "villagertradesbackport:smoker", "etfuturum:smoker", "etfuturum:lit_smoker" });
-        DEFAULT_WORKSTATIONS.put(
-            VillagerProfession.CARTOGRAPHER,
-            new String[] { "villagertradesbackport:cartography_table", "etfuturum:cartography_table" });
-        DEFAULT_WORKSTATIONS.put(VillagerProfession.CLERIC, new String[] { "minecraft:brewing_stand" });
-        DEFAULT_WORKSTATIONS.put(
-            VillagerProfession.FARMER,
-            new String[] { "villagertradesbackport:composter", "minecraft:hay_block", "etfuturum:composter" });
-        DEFAULT_WORKSTATIONS
-            .put(VillagerProfession.FISHERMAN, new String[] { "villagertradesbackport:barrel", "etfuturum:barrel" });
-        DEFAULT_WORKSTATIONS.put(
-            VillagerProfession.FLETCHER,
-            new String[] { "villagertradesbackport:fletching_table", "etfuturum:fletching_table" });
-        DEFAULT_WORKSTATIONS.put(VillagerProfession.LEATHERWORKER, new String[] { "minecraft:cauldron" });
-        DEFAULT_WORKSTATIONS
-            .put(VillagerProfession.LIBRARIAN, new String[] { "villagertradesbackport:lectern", "etfuturum:lectern" });
-        DEFAULT_WORKSTATIONS.put(
-            VillagerProfession.MASON,
-            new String[] { "villagertradesbackport:stonecutter", "etfuturum:stonecutter" });
-        DEFAULT_WORKSTATIONS
-            .put(VillagerProfession.SHEPHERD, new String[] { "villagertradesbackport:loom", "etfuturum:loom" });
-        DEFAULT_WORKSTATIONS.put(
-            VillagerProfession.TOOLSMITH,
-            new String[] { "villagertradesbackport:smithing_table", "etfuturum:smithing_table" });
-        DEFAULT_WORKSTATIONS.put(
-            VillagerProfession.WEAPONSMITH,
-            new String[] { "villagertradesbackport:grindstone", "etfuturum:grindstone" });
-        for (VillagerProfession prof : VillagerProfession.values()) {
-            if (prof.isRealProfession()) {
-                String[] defaults = DEFAULT_WORKSTATIONS.get(prof);
-                workstationOverrides.put(prof, defaults != null ? defaults.clone() : new String[0]);
-            }
-        }
-    }
-
-    public static String[] getDefaultWorkstations(VillagerProfession profession) {
-        String[] defaults = DEFAULT_WORKSTATIONS.get(profession);
-        return defaults != null ? defaults.clone() : new String[0];
-    }
 
     public static void synchronizeConfiguration(File configFile) {
         configuration = new Configuration(configFile);
@@ -226,37 +180,22 @@ public class Config {
         enableSmithingTable = blockFlag("enableSmithingTable", enableSmithingTable);
         enableFletchingTable = blockFlag("enableFletchingTable", enableFletchingTable);
         enableBell = blockFlag("enableBell", enableBell);
+        enableModernBlocks = configuration.getBoolean(
+            "enableModernBlocks",
+            CATEGORY_BLOCKS,
+            enableModernBlocks,
+            "Register the building blocks of newer versions that villages are made of. Without them villages use blocks of 1.7.10.");
         disableOwnBlocksWithEtFuturum = configuration.getBoolean(
             "disableOwnBlocksWithEtFuturum",
             CATEGORY_BLOCKS,
             disableOwnBlocksWithEtFuturum,
-            "Skip registering our own workstation blocks when Et Futurum Requiem provides the same block (requires restart). Skipped blocks disappear from existing worlds.");
-
-        for (VillagerProfession prof : VillagerProfession.values()) {
-            if (!prof.isRealProfession()) {
-                continue;
-            }
-            String key = prof.getAssetName();
-            String[] defaults = getDefaultWorkstations(prof);
-            String[] loaded = configuration.getStringList(
-                key,
-                CATEGORY_WORKSTATION_BLOCKS,
-                defaults,
-                "Workstation blocks for " + prof.getTitle()
-                    + " in modid:blockname or modid:blockname@meta format. Empty entries are ignored.");
-            workstationOverrides.put(prof, loaded != null ? loaded : new String[0]);
-        }
+            "Skip registering our own workstation and building blocks when Et Futurum Requiem provides the same block (requires restart). Skipped blocks disappear from existing worlds.");
 
         enableModernVillagerSkins = configuration.getBoolean(
             "enableModernVillagerSkins",
             CATEGORY_SKINS,
             enableModernVillagerSkins,
             "Render managed villagers with modern biome, profession and level layers.");
-        delegateSkinsToVillageNames = configuration.getBoolean(
-            "delegateSkinsToVillageNames",
-            CATEGORY_SKINS,
-            delegateSkinsToVillageNames,
-            "When Village Names is installed, let it render modern villager skins instead of this mod's renderer.");
 
         enableReputation = configuration.getBoolean(
             "enableReputation",
@@ -312,6 +251,16 @@ public class Config {
             badOmenSourceEntities,
             "Additional entity registry names that always grant Bad Omen to the killer.");
 
+        enableModernVillages = configuration.getBoolean(
+            "enableModernVillages",
+            CATEGORY_STRUCTURES,
+            enableModernVillages,
+            "Generate the 1.14 villages for plains, deserts, savannas, taigas and snowy biomes instead of the 1.7.10 ones (requires restart).");
+        enableLegacyBuildings = configuration.getBoolean(
+            "enableLegacyBuildings",
+            CATEGORY_STRUCTURES,
+            enableLegacyBuildings,
+            "Let village houses of other mods appear in the new villages.");
         enableMansions = configuration.getBoolean(
             "enableMansions",
             CATEGORY_STRUCTURES,
@@ -363,6 +312,25 @@ public class Config {
             127,
             "Potion id for Hero of the Village, or -1 to auto-select a free id.");
 
+        if (configuration.hasChanged()) {
+            configuration.save();
+        }
+    }
+
+    /** Read after all mods had the chance to add their professions. */
+    public static void loadWorkstations() {
+        for (VillagerProfession prof : VillagerProfession.values()) {
+            if (prof.isRealProfession()) {
+                workstationOverrides.put(
+                    prof,
+                    configuration.getStringList(
+                        prof.getAssetName(),
+                        CATEGORY_WORKSTATION_BLOCKS,
+                        prof.getDefaultWorkstations(),
+                        "Workstation blocks for " + prof.getTitle()
+                            + " in modid:blockname or modid:blockname@meta format. Empty entries are ignored."));
+            }
+        }
         if (configuration.hasChanged()) {
             configuration.save();
         }
@@ -450,6 +418,8 @@ public class Config {
             .set(enableFletchingTable);
         configuration.get(CATEGORY_BLOCKS, "enableBell", true)
             .set(enableBell);
+        configuration.get(CATEGORY_BLOCKS, "enableModernBlocks", true)
+            .set(enableModernBlocks);
         configuration.get(CATEGORY_BLOCKS, "disableOwnBlocksWithEtFuturum", true)
             .set(disableOwnBlocksWithEtFuturum);
 
@@ -458,7 +428,7 @@ public class Config {
                 continue;
             }
             String key = prof.getAssetName();
-            String[] defaults = getDefaultWorkstations(prof);
+            String[] defaults = prof.getDefaultWorkstations();
             String[] values = workstationOverrides.get(prof);
             if (values == null) {
                 values = defaults;
@@ -469,8 +439,6 @@ public class Config {
 
         configuration.get(CATEGORY_SKINS, "enableModernVillagerSkins", true)
             .set(enableModernVillagerSkins);
-        configuration.get(CATEGORY_SKINS, "delegateSkinsToVillageNames", false)
-            .set(delegateSkinsToVillageNames);
         configuration.get(CATEGORY_REPUTATION, "enableReputation", true)
             .set(enableReputation);
         configuration.get(CATEGORY_REPUTATION, "enableGossipSharing", true)
@@ -494,6 +462,10 @@ public class Config {
             .set(enableRaiderStyles);
         configuration.get(CATEGORY_RAIDS, "illagerBadOmenChance", 10)
             .set(illagerBadOmenChance);
+        configuration.get(CATEGORY_STRUCTURES, "enableModernVillages", true)
+            .set(enableModernVillages);
+        configuration.get(CATEGORY_STRUCTURES, "enableLegacyBuildings", true)
+            .set(enableLegacyBuildings);
         configuration.get(CATEGORY_STRUCTURES, "enableMansions", true)
             .set(enableMansions);
         configuration.get(CATEGORY_STRUCTURES, "mansionSpacing", 80)

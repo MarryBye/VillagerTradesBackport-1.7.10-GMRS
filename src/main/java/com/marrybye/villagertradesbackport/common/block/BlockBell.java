@@ -63,6 +63,16 @@ public class BlockBell extends BlockContainer {
         return attachment << 2 | index;
     }
 
+    /**
+     * @param attachment name of the attachment in the states of 26.4
+     * @param direction  south, west, north or east, counted from 0
+     */
+    public static int getMeta(String attachment, int direction) {
+        int index = "ceiling".equals(attachment) ? CEILING
+            : "single_wall".equals(attachment) ? SINGLE_WALL : "double_wall".equals(attachment) ? DOUBLE_WALL : FLOOR;
+        return index << 2 | direction;
+    }
+
     private static boolean isSameAxis(ForgeDirection first, ForgeDirection second) {
         return first == second || first == second.getOpposite();
     }
@@ -209,6 +219,14 @@ public class BlockBell extends BlockContainer {
         if (tile instanceof TileEntityBell && !((TileEntityBell) tile).wasRungNow()
             && isProperHit(world.getBlockMetadata(x, y, z), side, entity.posY - y)) {
             this.ring(world, x, y, z, side);
+        }
+    }
+
+    /** Rings a bell without anyone touching it. */
+    public static void ringBell(World world, int x, int y, int z) {
+        Block block = world.getBlock(x, y, z);
+        if (block instanceof BlockBell) {
+            ((BlockBell) block).ring(world, x, y, z, getFacing(world.getBlockMetadata(x, y, z)));
         }
     }
 

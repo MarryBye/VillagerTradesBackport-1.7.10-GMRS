@@ -7,14 +7,12 @@ import java.util.List;
 import java.util.Map;
 
 import net.minecraft.init.Blocks;
-import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 
 import com.marrybye.villagertradesbackport.common.compat.ModCompatItems;
 
 /**
- * 1.7.10 stonecutter recipes. Vanilla blocks cover the core stone set; Et Futurum Requiem provides granite,
- * diorite and andesite through etfuturum:stone metadata 1..6.
+ * Stonecutter recipes for the blocks of 1.7.10 and those of newer versions that are present.
  */
 public final class StonecutterRecipes {
 
@@ -55,20 +53,32 @@ public final class StonecutterRecipes {
         add(new ItemStack(Blocks.quartz_block, 1, 0), new ItemStack(Blocks.quartz_block, 1, 2));
         add(new ItemStack(Blocks.quartz_block, 1, 0), new ItemStack(Blocks.quartz_block, 1, 1));
 
-        // Et Futurum Requiem stone variants.
-        ItemStack granite = ModCompatItems.getGranite(1);
-        ItemStack diorite = ModCompatItems.getDiorite(1);
-        ItemStack andesite = ModCompatItems.getAndesite(1);
-        addIfEfr(granite, ModCompatItems.getPolishedGranite(1));
-        addIfEfr(diorite, ModCompatItems.getPolishedDiorite(1));
-        addIfEfr(andesite, ModCompatItems.getPolishedAndesite(1));
+        for (String stone : new String[] { "granite", "diorite", "andesite" }) {
+            String polished = "polished_" + stone;
+            ItemStack base = getModern(stone, 1);
+            add(base, getModern(stone + "_slab", 2));
+            add(base, getModern(stone + "_stairs", 1));
+            add(base, getModern(stone + "_wall", 1));
+            add(base, getModern(polished, 1));
+            for (ItemStack input : new ItemStack[] { base, getModern(polished, 1) }) {
+                add(input, getModern(polished + "_slab", 2));
+                add(input, getModern(polished + "_stairs", 1));
+            }
+        }
+        add(new ItemStack(Blocks.sandstone), getModern("sandstone_wall", 1));
+        ItemStack smoothSandstone = getModern("smooth_sandstone", 1);
+        add(smoothSandstone, getModern("smooth_sandstone_slab", 2));
+        add(smoothSandstone, getModern("smooth_sandstone_stairs", 1));
+        add(getModern("smooth_stone", 1), new ItemStack(Blocks.stone_slab, 2, 0));
+        ItemStack mossy = new ItemStack(Blocks.mossy_cobblestone);
+        add(mossy, getModern("mossy_cobblestone_slab", 2));
+        add(mossy, getModern("mossy_cobblestone_stairs", 1));
+        add(mossy, new ItemStack(Blocks.cobblestone_wall, 1, 1));
         initialized = true;
     }
 
-    private static void addIfEfr(ItemStack input, ItemStack output) {
-        if (input != null && output != null && input.getItem() != Item.getItemFromBlock(Blocks.stone)) {
-            add(input, output);
-        }
+    private static ItemStack getModern(String name, int count) {
+        return ModCompatItems.getModern(name, count, null);
     }
 
     private static void add(ItemStack input, ItemStack output) {

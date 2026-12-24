@@ -105,7 +105,7 @@ final class StructureLoot {
         return stack;
     }
 
-    private static void put(IInventory chest, Random random, ItemStack stack) {
+    static void put(IInventory chest, Random random, ItemStack stack) {
         int size = chest.getSizeInventory();
         int offset = random.nextInt(size);
         for (int i = 0; i < size; ++i) {

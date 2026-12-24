@@ -10,10 +10,11 @@ import net.minecraft.entity.ai.EntityAIBase;
 import net.minecraft.entity.passive.EntityVillager;
 
 import com.marrybye.villagertradesbackport.Config;
+import com.marrybye.villagertradesbackport.api.VillagerProfession;
 import com.marrybye.villagertradesbackport.common.data.VillagerDataIEEP;
 import com.marrybye.villagertradesbackport.common.poi.PoiEntry;
 import com.marrybye.villagertradesbackport.common.poi.WorkstationPoiData;
-import com.marrybye.villagertradesbackport.common.trade.VillagerProfession;
+import com.marrybye.villagertradesbackport.common.raid.VillageRaids;
 import com.marrybye.villagertradesbackport.common.trade.VillagerTradeManager;
 import com.marrybye.villagertradesbackport.common.trade.WorkstationRegistry;
 
@@ -57,7 +58,8 @@ public class EntityAIClaimWorkstation extends EntityAIBase {
         }
         if (!VillagerTradeManager.isCustomizableVillager(this.villager) || this.villager.isChild()
             || this.villager.isTrading()
-            || !this.villager.isEntityAlive()) {
+            || !this.villager.isEntityAlive()
+            || VillageRaids.isUnderRaid(this.villager)) {
             return false;
         }
         if (VillagerTradeManager.isTradeLocked(this.villager)) {
@@ -100,6 +102,11 @@ public class EntityAIClaimWorkstation extends EntityAIBase {
             this.scheduleRetry(160, 260);
             return false;
         }
+        if (profession.isRealProfession() && !WorkstationRegistry.hasWorkstation(profession)) {
+            // Working without a workstation, for example a villager of another mod.
+            this.scheduleRetry(160, 260);
+            return false;
+        }
         boolean resetFreshProfession = profession.isRealProfession() && data.getXp() == 0;
         VillagerProfession required = profession.isRealProfession() && !resetFreshProfession ? profession : null;
         WorkstationPoiData poi = WorkstationPoiData.get(this.villager.worldObj);
@@ -127,7 +134,7 @@ public class EntityAIClaimWorkstation extends EntityAIBase {
             return false;
         }
         // A fresh 1.7.10 villager (0 XP) switches to the workstation profession only when it actually claims one;
-        // otherwise it keeps its original profession and trades (important for legacy worlds and Village Names).
+        // otherwise it keeps its original profession and trades (important for legacy worlds).
         this.target = entry;
         this.ticksTrying = 0;
         this.stuckTicks = 0;
@@ -194,7 +201,7 @@ public class EntityAIClaimWorkstation extends EntityAIBase {
         int x = this.target.x;
         int y = this.target.y;
         int z = this.target.z;
-        if (WorkstationPath.moveCloser(this.villager, x, y, z)) {
+        if (VillagerPath.moveCloser(this.villager, x, y, z, 0.6D)) {
             return true;
         }
         int[][] neighbours = new int[][] { { x + 1, y, z }, { x - 1, y, z }, { x, y, z + 1 }, { x, y, z - 1 },
@@ -237,7 +244,8 @@ public class EntityAIClaimWorkstation extends EntityAIBase {
             || !this.villager.isEntityAlive()
             || this.villager.isChild()
             || this.villager.isTrading()
-            || VillagerTradeManager.isTradeLocked(this.villager)) {
+            || VillagerTradeManager.isTradeLocked(this.villager)
+            || VillageRaids.isUnderRaid(this.villager)) {
             return false;
         }
         WorkstationPoiData poi = WorkstationPoiData.get(this.villager.worldObj);
@@ -258,7 +266,7 @@ public class EntityAIClaimWorkstation extends EntityAIBase {
         }
         if (this.villager.getNavigator()
             .noPath()) {
-            if (WorkstationPath.moveCloser(this.villager, this.target.x, this.target.y, this.target.z)) {
+            if (VillagerPath.moveCloser(this.villager, this.target.x, this.target.y, this.target.z, 0.6D)) {
                 return true;
             }
             if (++this.stuckTicks > 80) {

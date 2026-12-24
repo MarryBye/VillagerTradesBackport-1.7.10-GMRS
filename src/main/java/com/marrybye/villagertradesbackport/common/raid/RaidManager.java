@@ -6,6 +6,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
@@ -25,10 +26,12 @@ import net.minecraft.util.MathHelper;
 import net.minecraft.world.EnumDifficulty;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldSavedData;
+import net.minecraftforge.common.MinecraftForge;
 
 import com.marrybye.villagertradesbackport.Config;
 import com.marrybye.villagertradesbackport.VillagerTradesBackport;
-import com.marrybye.villagertradesbackport.common.data.VillagerBiomeType;
+import com.marrybye.villagertradesbackport.api.VillageRaidEvent;
+import com.marrybye.villagertradesbackport.api.VillagerBiomeType;
 import com.marrybye.villagertradesbackport.common.entity.EntityEvoker;
 import com.marrybye.villagertradesbackport.common.entity.EntityPillager;
 import com.marrybye.villagertradesbackport.common.entity.EntityRaider;
@@ -46,11 +49,12 @@ import com.marrybye.villagertradesbackport.common.potion.ModPotions;
 public class RaidManager extends WorldSavedData {
 
     private static final String DATA_PREFIX = "vtb_raids_";
-    private static final int CELEBRATION_TICKS = 600;
+    static final int CELEBRATION_TICKS = 600;
     private static final int POST_RAID_TICKS = 40;
     private static final long RAID_TIMEOUT = 48000L;
     /** A raid belongs to everyone within this distance of its center. */
-    private static final double RAID_RADIUS_SQ = 96.0D * 96.0D;
+    static final int RAID_RADIUS = 96;
+    private static final double RAID_RADIUS_SQ = RAID_RADIUS * RAID_RADIUS;
     /** Raiders farther away than this leave the raid. */
     private static final double MAX_RAIDER_DISTANCE_SQ = 12544.0D;
     private static final int VILLAGE_RADIUS = 64;
@@ -95,11 +99,20 @@ public class RaidManager extends WorldSavedData {
 
     /** The nearest running raid whose area contains the position. */
     public Raid getRaidAt(double x, double z) {
+        return this.getNearestRaid(x, z, true);
+    }
+
+    /** The nearest raid that is over but not forgotten yet. */
+    public Raid getFinishedRaidAt(double x, double z) {
+        return this.getNearestRaid(x, z, false);
+    }
+
+    private Raid getNearestRaid(double x, double z, boolean ongoing) {
         Raid nearest = null;
         double best = RAID_RADIUS_SQ;
         for (Raid raid : this.raids.values()) {
             double distance = raid.getDistanceSq(x, z);
-            if (raid.isOngoing() && distance < best) {
+            if (raid.isOngoing() == ongoing && distance < best) {
                 best = distance;
                 nearest = raid;
             }
@@ -113,17 +126,25 @@ public class RaidManager extends WorldSavedData {
             this.raids.clear();
             this.markDirty();
         }
+        List<Raid> ended = new ArrayList<Raid>();
         Iterator<Raid> iterator = this.raids.values()
             .iterator();
         while (iterator.hasNext()) {
             Raid raid = iterator.next();
+            boolean ongoing = raid.isOngoing();
             if (this.tickRaid(world, raid)) {
                 this.markDirty();
+            }
+            if (ongoing && !raid.isOngoing()) {
+                ended.add(raid);
             }
             if (raid.status == Raid.Status.STOPPED) {
                 iterator.remove();
                 VillagerTradesBackport.debug("Raid {} removed", raid.id);
             }
+        }
+        for (Raid raid : ended) {
+            MinecraftForge.EVENT_BUS.post(new VillageRaidEvent.End(world, raid));
         }
         if (world.getTotalWorldTime() % 10L == 0L && (!this.raids.isEmpty() || !this.barViewers.isEmpty())) {
             this.syncBars(world);
@@ -439,6 +460,10 @@ public class RaidManager extends WorldSavedData {
         }
         Raid raid = this.getRaidAt(player.posX, player.posZ);
         if (raid == null) {
+            if (VillageRaids.isUnderRaid(world, player.posX, player.posZ)) {
+                // Another mod raids the village, so the omen waits until that is over.
+                return false;
+            }
             int[] center = VillageLocator.findVillageCenter(
                 world,
                 MathHelper.floor_double(player.posX),
@@ -448,6 +473,9 @@ public class RaidManager extends WorldSavedData {
                 return false;
             }
             raid = this.startRaid(world, center[0], center[1], center[2], omenLevel);
+            if (raid == null) {
+                return false;
+            }
         } else if (raid.groupsSpawned == 0 || raid.omenLevel < Raid.MAX_OMEN_LEVEL) {
             raid.absorbOmen(omenLevel, world.difficultySetting);
         } else {
@@ -467,8 +495,16 @@ public class RaidManager extends WorldSavedData {
         return true;
     }
 
+    /** @return the new raid, or null when another raid is running there or it was prevented */
     public Raid startRaid(World world, int x, int y, int z, int omenLevel) {
-        Raid raid = new Raid(this.nextId++, x, y, z, omenLevel, world.difficultySetting);
+        if (VillageRaids.isUnderRaid(world, x + 0.5D, z + 0.5D)) {
+            return null;
+        }
+        Raid raid = new Raid(this.nextId, x, y, z, omenLevel, world.difficultySetting);
+        if (MinecraftForge.EVENT_BUS.post(new VillageRaidEvent.Start(world, raid))) {
+            return null;
+        }
+        this.nextId++;
         this.raids.put(raid.id, raid);
         this.markDirty();
         return raid;
